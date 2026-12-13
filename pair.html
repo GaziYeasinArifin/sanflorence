@@ -2,98 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>You're invited to Tunnel</title>
-  <meta name="description" content="Someone invited you to Tunnel, a little app for two. Get it on the App Store, then enter your invite code.">
-  <meta name="apple-itunes-app" content="app-id=6761229621">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tunnel on the App Store</title>
   <meta name="robots" content="noindex">
-  <link rel="icon" type="image/png" href="/assets/tunnel-icon.png">
-  <link rel="apple-touch-icon" href="/assets/tunnel-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    :root { color-scheme: dark; }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      min-height: 100vh; min-height: 100dvh;
-      font-family: "Outfit", -apple-system, system-ui, sans-serif;
-      color: #F4F2FA; background: #16171F;
-      display: flex; align-items: center; justify-content: center;
-      padding: 32px 22px calc(32px + env(safe-area-inset-bottom));
-      overflow: hidden;
-    }
-    /* The tunnel: soft frames of light receding to the middle. */
-    .tunnel { position: fixed; inset: 0; pointer-events: none; display: grid; place-items: center; }
-    .tunnel span {
-      position: absolute; border-radius: 28%; border: 1.5px solid rgba(157,180,247,.22);
-      width: calc(var(--s) * 140vmin); height: calc(var(--s) * 190vmin); opacity: var(--o);
-    }
-    main { position: relative; width: 100%; max-width: 380px; text-align: center; }
-    .icon { width: 108px; height: 108px; border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
-    h1 { font-size: 34px; line-height: 1.05; font-weight: 800; letter-spacing: -.02em; margin: 22px 0 10px; }
-    p.lead { font-size: 17px; line-height: 1.45; color: #B9B6C8; }
-    .store {
-      display: block; margin: 26px 0 0; padding: 17px 20px; border-radius: 999px;
-      background: #F4F2FA; color: #16171F; font-weight: 700; font-size: 18px; text-decoration: none;
-    }
-    .card {
-      margin-top: 22px; padding: 18px 18px 16px; border-radius: 22px;
-      background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.10);
-    }
-    .card small { display: block; font-size: 14px; color: #B9B6C8; }
-    .code {
-      display: block; margin: 8px 0 12px; font: 800 30px/1 ui-monospace, "SF Mono", Menlo, monospace;
-      letter-spacing: .08em; color: #FFFFFF; user-select: all; -webkit-user-select: all;
-    }
-    .copy {
-      font: 600 15px "Outfit", system-ui, sans-serif; color: #9DB4F7; background: none;
-      border: 1px solid rgba(157,180,247,.45); border-radius: 999px; padding: 9px 16px; cursor: pointer;
-    }
-    .steps { margin-top: 18px; font-size: 14px; line-height: 1.6; color: #8E8AA3; }
-    .hidden { display: none; }
-  </style>
+  <!-- A Tunnel invite (QR code). With Tunnel installed, iOS opens the app instead of this page
+       (apple-app-site-association). Without it: straight to the App Store, nothing in between. -->
+  <script>location.replace("https://apps.apple.com/app/id6761229621");</script>
+  <meta http-equiv="refresh" content="0; url=https://apps.apple.com/app/id6761229621">
 </head>
-<body>
-  <div class="tunnel" aria-hidden="true">
-    <span style="--s:1;--o:.9"></span><span style="--s:.78;--o:.7"></span><span style="--s:.6;--o:.55"></span>
-    <span style="--s:.45;--o:.4"></span><span style="--s:.33;--o:.28"></span><span style="--s:.24;--o:.18"></span>
-  </div>
-  <main>
-    <img class="icon" src="/assets/tunnel-icon.png" alt="Tunnel app icon">
-    <h1 id="title">You're invited to Tunnel</h1>
-    <p class="lead">A little tunnel between two phones. Hugs, kisses and photos land on theirs the moment you send them.</p>
-    <a class="store" id="store" href="https://apps.apple.com/app/id6761229621">Get Tunnel on the App Store</a>
-    <div class="card hidden" id="card">
-      <small>Then open Tunnel and enter this invite code</small>
-      <span class="code" id="code"></span>
-      <button class="copy" id="copy" type="button">Copy code</button>
-    </div>
-    <p class="steps">Already have Tunnel? Scan the QR code again with your Camera and tap the Tunnel banner.</p>
-  </main>
-  <script>
-    (function () {
-      var q = new URLSearchParams(location.search);
-      // Codes are short letters and digits (e.g. K7QM-3WTA); anything else is ignored.
-      var code = (q.get("code") || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 12);
-      var name = (q.get("n") || "").replace(/[\u0000-\u001F<>]/g, "").trim().slice(0, 24);
-      if (name) document.getElementById("title").textContent = name + " invited you to Tunnel";
-      if (code) {
-        document.getElementById("code").textContent = code;
-        document.getElementById("card").classList.remove("hidden");
-        document.getElementById("copy").addEventListener("click", function () {
-          var btn = this;
-          if (navigator.clipboard) navigator.clipboard.writeText(code).then(function () { btn.textContent = "Copied"; });
-        });
-      }
-      // On iPhone and iPad, go to the App Store after a moment; the code stays here for later.
-      var iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-                (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-      if (iOS && !sessionStorage.getItem("tunnelStoreShown")) {
-        sessionStorage.setItem("tunnelStoreShown", "1");
-        setTimeout(function () { location.href = "https://apps.apple.com/app/id6761229621"; }, 1800);
-      }
-    })();
-  </script>
+<body style="background:#16171F">
+  <noscript><a href="https://apps.apple.com/app/id6761229621" style="color:#fff">Get Tunnel on the App Store</a></noscript>
 </body>
 </html>
