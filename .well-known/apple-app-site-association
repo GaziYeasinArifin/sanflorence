@@ -2,12 +2,25 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["FT9JCH726G.com.gya.mes"],
+        "appIDs": [
+          "FT9JCH726G.com.gya.mes"
+        ],
         "components": [
-          { "/": "/pair", "comment": "Tunnel invite links (QR codes)" },
-          { "/": "/pair/*", "comment": "Tunnel invite links" }
+          {
+            "/": "/pair",
+            "comment": "Tunnel invite links (QR codes)"
+          },
+          {
+            "/": "/pair/*",
+            "comment": "Tunnel invite links"
+          }
         ]
       }
+    ]
+  },
+  "appclips": {
+    "apps": [
+      "FT9JCH726G.com.gya.mes.Clip"
     ]
   }
 }
