@@ -29,7 +29,7 @@
 <body>
   <main>
     <h1 id="title">You're invited to Tunnel</h1>
-    <p>Get the app, then link your two phones with this code.</p>
+    <p id="lead">Get the app, then link your two phones.</p>
     <div class="code" id="box" hidden><span>Your code</span><b id="code"></b></div>
     <a class="go" id="go" href="https://apps.apple.com/app/id6761229621">Get Tunnel</a>
     <small id="note" role="status"></small>
@@ -44,6 +44,7 @@
       if (code.length !== 8) return;
       code = code.slice(0, 4) + "-" + code.slice(4);
       document.getElementById("code").textContent = code;
+      document.getElementById("lead").textContent = "Get the app, then link your two phones with this code.";
       document.getElementById("box").hidden = false;
       document.getElementById("go").textContent = "Copy code and get Tunnel";
       document.getElementById("go").addEventListener("click", function (e) {
