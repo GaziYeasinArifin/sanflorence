@@ -2,16 +2,58 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tunnel on the App Store</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>You're invited to Tunnel</title>
   <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0B0914">
   <meta name="apple-itunes-app" content="app-id=6761229621, app-clip-bundle-id=com.gya.mes.Clip, app-clip-display=card">
-  <!-- A Tunnel invite (QR code). With Tunnel installed, iOS opens the app instead of this page
-       (apple-app-site-association). Without it: straight to the App Store, nothing in between. -->
-  <script>location.replace("https://apps.apple.com/app/id6761229621");</script>
-  <meta http-equiv="refresh" content="0; url=https://apps.apple.com/app/id6761229621">
+  <!-- A Tunnel invite (QR code or link). With Tunnel installed, iOS opens the app instead of this
+       page (apple-app-site-association). Without it, this page keeps the code: the button copies
+       it and opens the App Store, and Tunnel's connect page has a Paste button for it. -->
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    body { min-height: 100svh; display: grid; place-items: center; padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+      background: radial-gradient(120% 70% at 50% 0%, #241A3D 0%, #0B0914 62%); color: #fff;
+      font: 17px/1.45 ui-rounded, -apple-system, system-ui, sans-serif; text-align: center; }
+    main { width: 100%; max-width: 380px; }
+    h1 { font-size: 32px; line-height: 1.1; letter-spacing: -.02em; overflow-wrap: anywhere; }
+    p { color: #C9C3DC; margin-top: 10px; }
+    .code { margin: 26px 0 18px; padding: 18px; border-radius: 24px; background: #FFFFFF14; }
+    .code b { display: block; font: 800 34px/1.2 ui-monospace, Menlo, monospace; user-select: all; -webkit-user-select: all; }
+    .code span { font-size: 14px; color: #C9C3DC; }
+    a.go { display: block; padding: 17px; border-radius: 999px; background: #C9B8FF; color: #1A1330; font-weight: 700; text-decoration: none; }
+    small { display: block; margin-top: 14px; min-height: 1.5em; font-size: 14px; color: #C9C3DC; }
+    [hidden] { display: none; }
+  </style>
 </head>
-<body style="background:#16171F">
-  <noscript><a href="https://apps.apple.com/app/id6761229621" style="color:#fff">Get Tunnel on the App Store</a></noscript>
+<body>
+  <main>
+    <h1 id="title">You're invited to Tunnel</h1>
+    <p>Get the app, then link your two phones with this code.</p>
+    <div class="code" id="box" hidden><span>Your code</span><b id="code"></b></div>
+    <a class="go" id="go" href="https://apps.apple.com/app/id6761229621">Get Tunnel</a>
+    <small id="note" role="status"></small>
+  </main>
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var code = (q.get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      var name = (q.get("n") || "").trim().slice(0, 24);
+      var note = document.getElementById("note");
+      if (name) document.getElementById("title").textContent = name + " invited you to Tunnel";
+      if (code.length !== 8) return;
+      code = code.slice(0, 4) + "-" + code.slice(4);
+      document.getElementById("code").textContent = code;
+      document.getElementById("box").hidden = false;
+      document.getElementById("go").textContent = "Copy code and get Tunnel";
+      document.getElementById("go").addEventListener("click", function (e) {
+        if (!navigator.clipboard) return;
+        e.preventDefault();
+        var href = this.href;
+        function go() { location.href = href; }
+        navigator.clipboard.writeText(code).then(function () { note.textContent = "Code copied. Paste it in Tunnel."; }, function () {}).then(go);
+      });
+    })();
+  </script>
 </body>
 </html>
