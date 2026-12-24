@@ -1,4 +1,28 @@
-/* SanFlorence · site.js: theme switch, navigation, apps menu, mobile sheet, scroll reveal. */
+/* SanFlorence · site.js: away-tab title, theme switch, navigation, apps menu, mobile sheet, scroll reveal. */
+
+/* ---- Away-tab title. While the tab sits in the background its title asks where the visitor went;
+   the real title is back the moment they return. Carried over from the previous site.
+   A page that is being left also turns hidden, so that case is skipped: otherwise the browser's
+   history would list the page under the away title. ---- */
+(function () {
+  'use strict';
+  var AWAY = '\uD83D\uDC40 Where\u2019d you go?';
+  var real = null;
+  var leaving = false;
+  window.addEventListener('pagehide', function () { leaving = true; });
+  window.addEventListener('pageshow', function () { leaving = false; });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      if (leaving || real !== null) return;
+      real = document.title;
+      document.title = AWAY;
+    } else if (real !== null) {
+      document.title = real;
+      real = null;
+    }
+  });
+})();
+
 (function () {
   'use strict';
   var doc = document;
