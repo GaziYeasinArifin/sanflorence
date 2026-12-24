@@ -1,34 +1,43 @@
-# SanFlorence Digital — Studio Website
+# SanFlorence website
 
-The public studio website for **SanFlorence Digital LLC**, an iOS studio in the San Francisco Bay Area. It showcases released apps (Mes, Home Wedding Decor AI) over a bold, animated red→black backdrop, and serves as the App Store destination for Terms, Privacy, FAQ, and support. Signature elements: a giant cursor-reactive "SanFlorence" wordmark, a liquid/chromatic WebGL hover on the hero text, and an auto-scrolling app marquee.
+The public website of **SanFlorence Digital LLC**, a software company in the San Francisco Bay Area: https://sanflorence.com
 
-## Live URL
+It is the home of the apps (Tunnel, DIY Decor, Heya, Muslim Mindscape and Fuzzmotor Club). Each app has its own page, next to the FAQ, Contact, Waitlist, Privacy Policy and Terms of Use.
 
-https://gaziyeasinarifin.github.io/sanflorence/ — (or a custom domain once configured)
+## What is in this repository
 
-## Tech
+Plain static files, served by GitHub Pages from `main` at the repository root. There is no framework and nothing to build here.
 
-Pure static **HTML / CSS / JS** — no framework or build tool; only Google Fonts (Outfit) from the CDN. Pages: `index.html`, `faq.html`, `terms.html`, `privacy.html`. Shared chrome (nav, full-screen mobile menu, footer, glass reading-page layout) lives in `assets/site.css` + `assets/site.js`; the homepage keeps its WebGL effects inline. A full-screen mobile menu appears at ≤768px, and all animations honor `prefers-reduced-motion`.
+| Path | What it is |
+|---|---|
+| `index.html` | Home page |
+| `tunnel.html`, `diy-decor.html`, `heya.html`, `muslim-mindscape.html`, `fuzzmotor.html` | App pages |
+| `faq.html`, `contact.html`, `waitlist.html`, `privacy.html`, `terms.html` | Support and legal pages |
+| `404.html` | Shown for any address that does not exist |
+| `site.css`, `js/` | One style sheet and three small scripts |
+| `assets/` | Font, icons and pictures |
+| `pair.html`, `.well-known/apple-app-site-association` | Tunnel pairing links and universal links. Do not remove. |
+| `app-ads.txt`, `CNAME`, `.nojekyll`, `robots.txt`, `sitemap.xml`, `site.webmanifest` | Hosting and search files |
 
-## Local development
+Pages are reached without the `.html` ending, for example `/faq` and `/tunnel`.
 
-Just open `index.html` in a browser. For a local server (so relative asset paths resolve identically to production):
+`assets/icons/*.png`, `assets/icons/decor.jpg`, `assets/tunnel-icon.png` and `assets/tunnel/` belong to the previous version of the site. They stay because links outside the site may still point at them.
+
+## Editing
+
+The pages, `site.css`, `sitemap.xml` and `site.webmanifest` are written by a small Python build that is kept outside this repository. Change the source and build again instead of editing these files by hand: the next build overwrites a hand edit.
+
+## Local preview
 
 ```bash
 python3 -m http.server 8000
-# then visit http://localhost:8000
 ```
 
-## Deploy (GitHub Pages)
+Then open http://localhost:8000. Links without `.html` only work on GitHub Pages, so open a page by its file name when previewing locally, for example `/faq.html`.
 
-In the repository: **Settings → Pages → Source: Deploy from a branch → `main` → `/ (root)`**. The site publishes at the Live URL above. Vercel static hosting works too — point it at the repo root with no build command.
+## Deploy
 
-## Before going live — replace placeholders
-
-- [x] Real App Store links wired in `index.html` (Mes, Home Wedding Decor AI)
-- [ ] Real app icons in `assets/icons/` (`mes-icon.png`, `diydecor-icon.png`, 1024×1024) and swap the gradient placeholders for `<img>` tags (see the card icon glyphs)
-- [ ] Custom domain in this README and in repo settings, if used
-- [ ] Add the Terms and Privacy URLs to App Store Connect for each app
+Push to `main`. GitHub Pages serves the root of the branch at sanflorence.com (the custom domain is set in `CNAME`).
 
 ## License
 

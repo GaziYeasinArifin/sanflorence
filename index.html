@@ -1,1711 +1,277 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name='impact-site-verification' value='88f6b624-d2ef-4db9-862a-21c52759057d'>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="icon" type="image/svg+xml" href="assets/sf-favicon.svg">
-  <title>SanFlorence</title>
-  <meta name="description" content="SanFlorence Digital — iOS apps built with care. Mes, DIY Decor AI, and more.">
-  <meta property="og:title" content="SanFlorence Digital">
-  <meta property="og:description" content="Thoughtful apps from a studio in the San Francisco Bay Area.">
-  <meta property="og:type" content="website">
-  <meta name="theme-color" content="#C20C24">
-
-  <script>
-    (function () {
-      try {
-        var t = localStorage.getItem('sf-theme');
-        if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
-      } catch (e) {}
-    })();
-  </script>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
-
-  <style>
-    /* ============================================================
-       BASE
-       ============================================================ */
-    :root {
-      --accent: #1B4FFF;
-      --maxw: 1320px;
-      --pad-x: clamp(32px, 10vw, 200px);
-    }
-
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html { font-size: 16px; }
-    body {
-      font-family: 'Outfit', sans-serif;
-      font-weight: 400;
-      -webkit-font-smoothing: antialiased;
-      text-rendering: optimizeLegibility;
-    }
-
-    /* ============================================================
-       HOMEPAGE — bright red animated bg, white type, glass cards
-       (experimental: scoped entirely to body.home)
-       ============================================================ */
-    body.home {
-      --fg: #ffffff;
-      --fg-muted: rgba(255, 255, 255, 0.66);
-      --border: rgba(255, 255, 255, 0.22);
-      --shadow: rgba(60, 0, 8, 0.55);
-      height: 100vh;
-      height: 100dvh;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      padding-top: 64px;
-      color: var(--fg);
-      background: #120103; /* fallback under the animated canvas */
-      background-image: linear-gradient(180deg, #E8112B 0%, #C20C24 32%, #58000C 68%, #0A0103 100%);
-    }
-
-    /* animated red background canvas */
-    #bg {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 0;
-      display: block;
-      pointer-events: none;
-    }
-
-    /* ---- NAV ---- */
-    .nav {
-      position: fixed;
-      top: 0; left: 0; right: 0;
-      height: 64px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 var(--pad-x);
-      z-index: 100;
-      color: #fff;
-      background: transparent;
-    }
-    .nav-brand {
-      display: flex; align-items: center; gap: 9px;
-      text-decoration: none; color: #fff;
-      font-size: 13px; letter-spacing: 0.02em; font-weight: 600;
-    }
-    .nav-logo { width: 24px; height: 24px; border-radius: 6px; display: block; flex-shrink: 0; }
-    .nav-right { display: flex; align-items: center; gap: clamp(16px, 2vw, 28px); }
-    .nav-link {
-      position: relative;
-      font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em;
-      color: rgba(255, 255, 255, 0.7); text-decoration: none; font-weight: 500;
-      transition: color 0.25s ease; padding: 4px 0;
-    }
-    .nav-link::after {
-      content: ''; position: absolute; left: 0; bottom: 0;
-      width: 100%; height: 1px; background: currentColor;
-      transform: scaleX(0); transform-origin: right; transition: transform 0.3s ease;
-    }
-    .nav-link:hover { color: #fff; }
-    /* full white against the other links' 70% — brightness alone carries the emphasis,
-       no accent colour needed. Hardcoded rather than var(--accent) so it stays identical
-       on every page (--accent is blue here and coral in site.css). */
-    .nav-link-cta { color: #fff; }
-    .nav-link-cta:hover { color: #fff; }
-    .nav-link:hover::after { transform: scaleX(1); transform-origin: left; }
-    .theme-toggle {
-      background: none; border: none; color: rgba(255, 255, 255, 0.7);
-      cursor: pointer; padding: 4px; display: inline-flex; align-items: center;
-      transition: color 0.25s ease, transform 0.4s ease;
-    }
-    .theme-toggle:hover { color: #fff; transform: rotate(15deg); }
-    .theme-toggle svg { display: block; }
-
-    /* ---- Mobile menu ---- */
-    .nav-burger { display: none; width: 40px; height: 40px; border: none; background: none; cursor: pointer; position: relative; z-index: 210; margin-right: -8px; }
-    .nav-burger span { position: absolute; left: 9px; right: 9px; height: 2px; background: #fff; border-radius: 2px; transition: transform 0.35s ease, top 0.35s ease; }
-    .nav-burger span:nth-child(1) { top: 15px; }
-    .nav-burger span:nth-child(2) { top: 23px; }
-    .nav-burger.open span:nth-child(1) { top: 19px; transform: rotate(45deg); }
-    .nav-burger.open span:nth-child(2) { top: 19px; transform: rotate(-45deg); }
-    .menu {
-      position: fixed; inset: 0; z-index: 200;
-      background: rgba(28, 2, 8, 0.55);
-      backdrop-filter: blur(26px) saturate(150%);
-      -webkit-backdrop-filter: blur(26px) saturate(150%);
-      display: flex; flex-direction: column; justify-content: center;
-      padding: 96px var(--pad-x) 48px;
-      opacity: 0; visibility: hidden;
-      transition: opacity 0.4s ease, visibility 0.4s ease;
-    }
-    .menu.open { opacity: 1; visibility: visible; }
-    .menu-links { display: flex; flex-direction: column; gap: clamp(10px, 2.4vh, 22px); }
-    .menu-links a {
-      color: #fff; text-decoration: none; font-weight: 600;
-      font-size: clamp(2rem, 11vw, 3.4rem); line-height: 1.05; letter-spacing: -0.02em;
-      opacity: 0; transform: translateY(14px);
-      transition: opacity 0.5s ease, transform 0.5s ease, color 0.2s ease;
-    }
-    .menu.open .menu-links a { opacity: 1; transform: translateY(0); }
-    .menu.open .menu-links a:nth-child(1) { transition-delay: 0.08s; }
-    .menu.open .menu-links a:nth-child(2) { transition-delay: 0.14s; }
-    .menu.open .menu-links a:nth-child(3) { transition-delay: 0.20s; }
-    .menu.open .menu-links a:nth-child(4) { transition-delay: 0.26s; }
-    .menu.open .menu-links a:nth-child(5) { transition-delay: 0.32s; }
-    .menu-foot { margin-top: clamp(28px, 6vh, 56px); font-size: 12px; color: var(--fg-muted); opacity: 0; transition: opacity 0.5s ease 0.4s; }
-    .menu.open .menu-foot { opacity: 1; }
-    body.menu-open { overflow: hidden; }
-    body.menu-open .nav { z-index: 300; } /* lift nav (with its X close button) above the open menu */
-
-    /* ============================================================
-       WAITLIST SHEET — the .menu overlay pattern, made scrollable.
-       Form CSS is duplicated from site.css because index.html does
-       not link it; the token block re-declares site.css's :root so
-       the copied rules resolve to the SAME colors as waitlist.html.
-       ============================================================ */
-    .sheet {
-      --accent: #ff8a78;                        /* site.css coral, NOT the homepage's #1B4FFF */
-      --fg-soft: rgba(255, 255, 255, 0.82);
-      --fg-muted: rgba(255, 255, 255, 0.62);
-
-      position: fixed; inset: 0; z-index: 400;  /* clears .nav 100, .menu 200, .nav-burger 210, menu-open .nav 300 */
-      background: rgba(28, 2, 8, 0.55);
-      backdrop-filter: blur(26px) saturate(150%);
-      -webkit-backdrop-filter: blur(26px) saturate(150%);
-      display: flex; flex-direction: column;    /* NO justify-content — see .sheet-panel */
-      padding: 88px var(--pad-x) 40px;
-      opacity: 0; visibility: hidden;
-      /* visibility must flip to visible INSTANTLY on open, and only hide after the
-         fade-out on close. Transitioning it over 0.4s left the panel still
-         visibility:hidden at the moment setSheet() called .focus() — browsers refuse
-         to focus a hidden element, so focus silently fell back to <body> and the
-         whole focus/dialog-announcement design did nothing. */
-      transition: opacity 0.4s ease, visibility 0s linear 0.4s;
-      overflow-y: auto;                         /* body.home is overflow:hidden — the overlay scrolls itself */
-      -webkit-overflow-scrolling: touch;
-      overscroll-behavior: contain;
-    }
-    .sheet.open { opacity: 1; visibility: visible; transition: opacity 0.4s ease, visibility 0s linear 0s; }
-    .sheet-panel {
-      width: 100%; max-width: 460px;
-      margin: auto;                             /* centers when it fits, scrolls from the top when it does not.
-                                                   justify-content:center would strand the title and first field
-                                                   in unreachable negative scroll space on short screens. */
-      flex: 0 0 auto;
-      position: relative;
-      background: rgba(10, 1, 3, 0.58);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: clamp(20px, 3vw, 30px);
-      padding: clamp(26px, 5vw, 40px);
-      opacity: 0; transform: translateY(14px);
-      transition: opacity 0.5s ease 0.08s, transform 0.5s ease 0.08s;
-    }
-    .sheet.open .sheet-panel { opacity: 1; transform: translateY(0); }
-    /* the panel takes programmatic focus on auto-open (see setSheet) — it is a
-       container, not a control, so it must not paint a focus ring; the close
-       button, inputs and submit keep their own. */
-    .sheet-panel:focus { outline: none; }
-    .sheet-close {
-      position: absolute; top: 10px; right: 12px;
-      width: 40px; height: 40px; border: none; background: none;
-      color: rgba(255, 255, 255, 0.7); font-size: 26px; line-height: 1; cursor: pointer;
-      transition: color 0.2s ease;
-    }
-    .sheet-close:hover { color: #fff; }
-    .sheet-kicker { font-size: 11px; text-transform: uppercase; letter-spacing: 0.22em; color: var(--fg-muted); margin-bottom: 12px; }
-    .sheet-title { font-weight: 600; letter-spacing: -0.03em; line-height: 1.0; font-size: clamp(1.9rem, 5vw, 2.6rem); }
-    .sheet-copy { font-size: 15px; color: var(--fg-soft); margin-top: 12px; line-height: 1.6; }
-
-    /* ---- form (mirrors site.css .form / .field / .btn / .form-status) ---- */
-    .sheet .form { margin-top: 28px; display: grid; gap: 18px; }
-    .sheet .field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-    .sheet .field label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--fg-muted); }
-    .sheet .field label .req { color: var(--accent); }
-    .sheet .field label .opt { text-transform: none; letter-spacing: 0; opacity: 0.7; }
-    .sheet .field input {
-      width: 100%; font-family: inherit; font-size: 16px; color: #fff;  /* 16px prevents iOS zoom-on-focus — do not shrink */
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 12px; padding: 13px 15px;
-      transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
-    }
-    .sheet .field input::placeholder { color: rgba(255, 255, 255, 0.38); }
-    .sheet .field input:focus {
-      outline: none; border-color: var(--accent);
-      background: rgba(255, 255, 255, 0.06);
-      box-shadow: 0 0 0 3px rgba(255, 138, 120, 0.18);
-    }
-    .sheet .form-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 4px; }
-    .sheet .btn {
-      font-family: inherit; font-size: 14px; font-weight: 600; letter-spacing: 0.02em;
-      color: #160305; background: #fff; border: none; border-radius: 12px;
-      padding: 14px 30px; cursor: pointer;
-      transition: transform 0.2s ease, box-shadow 0.25s ease;
-    }
-    .sheet .btn:hover { transform: translateY(-2px); box-shadow: 0 16px 34px -14px rgba(0, 0, 0, 0.7); }
-    .sheet .btn:active { transform: translateY(0); }
-    .sheet .btn:disabled { opacity: 0.55; cursor: default; transform: none; box-shadow: none; }
-    .sheet .prize {
-      margin-top: 20px; padding: 15px 17px;
-      border: 1px solid rgba(255, 138, 120, 0.42);
-      border-radius: 14px;
-      background: linear-gradient(180deg, rgba(255, 138, 120, 0.15), rgba(255, 138, 120, 0.05));
-      font-size: 14.5px; line-height: 1.5; color: #fff;
-    }
-    .sheet .prize strong { font-weight: 600; }
-    .sheet .prize-fine {
-      display: block; margin-top: 9px;
-      font-size: 11px; line-height: 1.55; color: var(--fg-muted);
-    }
-    .sheet .prize-fine a { color: var(--fg-soft); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--accent); }
-    .sheet .form-note { font-size: 12px; color: var(--fg-muted); line-height: 1.5; }
-    .sheet .form-note a { color: var(--fg-soft); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--accent); }
-    .sheet .form-status { font-size: 14px; color: var(--accent); min-height: 1.1em; line-height: 1.45; }
-    .sheet .form-status.is-ok   { color: #4ade80; }
-    .sheet .form-status.is-err  { color: #f87171; }
-    .sheet .form-status.is-warn { color: #fbbf24; }
-    .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-
-    @media (prefers-reduced-motion: reduce) {
-      .sheet, .sheet-panel { transition: none; }
-    }
-
-    /* ---- Home main column ---- */
-    .home-main {
-      position: relative;
-      z-index: 1;
-      flex: 1 1 auto;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-    }
-
-    /* ---- Hero ---- */
-    .hero {
-      flex: 0 0 auto;
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: clamp(24px, 6vw, 96px);
-      padding: clamp(26px, 6vh, 72px) var(--pad-x) clamp(10px, 2vh, 24px);
-    }
-    .hero-title {
-      font-weight: 600;
-      font-size: clamp(3.2rem, 8.5vw, 7.5rem);
-      line-height: 0.88;
-      letter-spacing: -0.03em;
-      color: #fff;
-      cursor: default;
-      -webkit-user-select: none;
-      user-select: none;
-    }
-    .hero-line {
-      font-size: clamp(18px, 2.1vw, 32px);
-      line-height: 1.32;
-      font-weight: 400;
-      color: rgba(255, 255, 255, 0.92);
-      max-width: 30ch;
-      text-align: right;
-      text-wrap: balance;
-      flex-shrink: 1;
-      cursor: default;
-      -webkit-user-select: none;
-      user-select: none;
-    }
-    .hero-line.typing { text-align: left; white-space: nowrap; flex: none; }
-    .hl-caret { display: none; }
-    .hl-caret.on {
-      display: inline-block;
-      width: 2px;
-      height: 0.82em;
-      margin-left: 4px;
-      background: currentColor;
-      vertical-align: -0.08em;
-      animation: hl-blink 0.9s step-end infinite;
-    }
-    @keyframes hl-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
-
-    /* ---- Cards (iOS liquid glass) ---- */
-    .carousel-wrap { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; }
-    .carousel {
-      width: 100%;
-      overflow-x: auto;
-      overflow-y: hidden;
-      padding: 12px var(--pad-x);
-      cursor: default;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-    }
-    .carousel.marquee {
-      padding-left: 0;
-      padding-right: 0;
-      overflow-x: hidden;          /* transform drives the strip on the compositor; no native scroll */
-      touch-action: pan-y;         /* vertical page-scroll passes through; we handle horizontal drag */
-      cursor: grab;
-      -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--pad-x), #000 calc(100% - var(--pad-x)), transparent);
-      mask-image: linear-gradient(90deg, transparent 0, #000 var(--pad-x), #000 calc(100% - var(--pad-x)), transparent);
-    }
-    .carousel::-webkit-scrollbar { display: none; }
-    .carousel.dragging { cursor: grabbing; }
-    .track { display: flex; gap: clamp(16px, 1.6vw, 24px); width: max-content; will-change: transform; }
-    .card {
-      position: relative;
-      width: clamp(255px, 23vw, 322px);
-      height: clamp(290px, 42vh, 384px);
-      flex-shrink: 0;
-      border-radius: 28px;
-      padding: clamp(22px, 2.8vh, 30px);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      isolation: isolate;
-      color: #fff;
-      /* baked frosted glass: a milky veil instead of a live backdrop-blur, so the 8 moving
-         marquee cards no longer re-blur the background every frame (keeps the scroll smooth).
-         Over the soft gradient bg it reads almost identically to a real blur. */
-      background:
-        linear-gradient(155deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.03) 60%),
-        rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      transition: transform 0.45s cubic-bezier(.2,.7,.2,1), background 0.4s ease;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;   /* no iOS save/preview menu on press-and-hold */
-    }
-    .card::before { /* specular glass sheen */
-      content: '';
-      position: absolute; inset: 0;
-      border-radius: inherit;
-      background: linear-gradient(135deg, rgba(255,255,255,0.30), rgba(255,255,255,0) 42%);
-      opacity: 0.8;
-      pointer-events: none;
-    }
-    .card:hover {
-      transform: translateY(-8px);
-      background:
-        linear-gradient(155deg, rgba(255,255,255,0.30) 0%, rgba(255,255,255,0.12) 60%),
-        rgba(255, 255, 255, 0.14);
-    }
-    /* arrow floats in the top-right corner so it no longer reserves a row */
-    .card-head {
-      position: absolute;
-      top: clamp(22px, 2.8vh, 30px);
-      right: clamp(22px, 2.8vh, 30px);
-      z-index: 2;
-    }
-    .card-arrow {
-      color: rgba(255,255,255,0.75);
-      opacity: 0; transform: translate(-5px, 5px);
-      transition: opacity 0.4s ease, transform 0.4s ease;
-      display: inline-flex;
-    }
-    .card:hover .card-arrow { opacity: 1; transform: translate(0, 0); }
-    /* icon anchors the top; a fixed gap below it (no more auto-pushed dead space) */
-    .card-icon {
-      position: relative; z-index: 1;
-      width: clamp(56px, 7.4vh, 74px);
-      height: clamp(56px, 7.4vh, 74px);
-      border-radius: 27%;
-      margin: clamp(6px, 1.2vh, 12px) 0 clamp(18px, 2.6vh, 24px);
-      display: grid; place-items: center;
-      color: #fff;
-      background: linear-gradient(145deg, var(--g1, #888), var(--g2, #555));
-      box-shadow: inset 0 1.5px 1px rgba(255,255,255,0.5), inset 0 -2px 3px rgba(0,0,0,0.15), 0 12px 26px -10px rgba(0,0,0,0.55);
-      transition: transform 0.45s cubic-bezier(.2,.7,.2,1);
-    }
-    .card:hover .card-icon { transform: scale(1.06) rotate(-2deg); }
-    .card-icon svg { width: 48%; height: 48%; }
-    .card-icon img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; box-shadow: 0 0 0 1px rgba(255,255,255,0.15); }
-    /* kicker → name → sub form one tight group; tagline a step below */
-    .card-cat { position: relative; z-index: 1; font-size: 10px; text-transform: uppercase; letter-spacing: 0.16em; color: rgba(255,255,255,0.66); margin-bottom: 7px; }
-    .card-name { position: relative; z-index: 1; font-weight: 600; font-size: clamp(21px, 2.7vh, 27px); line-height: 1.1; letter-spacing: -0.01em; }
-    .card-sub { position: relative; z-index: 1; font-size: 12px; color: rgba(255,255,255,0.7); margin-top: 5px; }
-    .card-tagline { position: relative; z-index: 1; font-size: 13px; line-height: 1.5; color: rgba(255,255,255,0.72); margin-top: 9px; }
-    /* CTA pinned to the bottom edge so every card's button aligns across the row */
-    .card-foot { position: relative; z-index: 1; margin-top: auto; }
-    .card[data-href], .card[data-app="soon"] { cursor: pointer; }
-    .card-store { display: inline-block; cursor: pointer; }
-    .card-store img { display: block; height: 38px; width: auto; }
-    .card-soon { font-size: 11px; text-transform: uppercase; letter-spacing: 0.16em; color: rgba(255,255,255,0.75); display: inline-flex; align-items: center; gap: 8px; }
-    .card-dimmed { opacity: 0.72; }
-    .card-dimmed:hover { transform: translateY(-4px); }
-    .card-dimmed:hover .card-icon { transform: none; }
-    /* a selected coming-soon card lifts to full opacity so its icon + copy read clearly */
-    body.soon-mode .card-dimmed:hover, body.soon-mode .card-dimmed.pressed { opacity: 1; }
-
-    /* ---- Giant SanFlorence wordmark (WebGL, transparent over the red) ---- */
-    .wordmark { flex: 0 0 auto; width: 100%; overflow: hidden; position: relative; z-index: 1; padding: 0 var(--pad-x); }
-    #wm { display: block; width: 100%; height: auto; }
-
-    /* ---- FOOTER ---- */
-    .footer {
-      position: relative;
-      z-index: 1;
-      flex: 0 0 auto;
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 8px 24px; flex-wrap: wrap;
-      padding: clamp(14px, 2vh, 20px) var(--pad-x);
-      font-size: 11px; color: rgba(255,255,255,0.7);
-    }
-    .footer-copy { letter-spacing: 0.01em; }
-    .footer-links { display: flex; gap: clamp(16px, 1.6vw, 22px); }
-    .footer a { color: inherit; text-decoration: none; transition: color 0.2s ease; }
-    .footer a:hover { color: #fff; }
-
-    /* ---- Responsive ---- */
-    @media (max-width: 900px) { .hero-line { max-width: 24ch; } }
-    @media (min-width: 1024px) {
-      .hero { padding-top: max(8px, calc(6vh - 40px)); } /* lift the hero block 40px on desktop */
-      .hero-line { white-space: nowrap; max-width: none; font-size: clamp(18px, 1.7vw, 34px); }
-    }
-    @media (max-width: 768px) {
-      :root { --pad-x: 22px; }
-      .nav-brand .brand-text { display: none; }
-      .nav-right { display: none; }
-      .nav-burger { display: block; }
-      .hero {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 10px;
-        padding: 20px var(--pad-x) 10px;
-      }
-      .hero-title { font-size: clamp(3rem, 16vw, 4.6rem); }
-      .hero-line { text-align: left; max-width: 34ch; font-size: clamp(15px, 4.4vw, 20px); }
-      /* cards fill the leftover height (so the strip is the centerpiece, not a void) but the
-         dvh-aware calc keeps them from overflowing the one-screen lock on short phones */
-      .card { height: clamp(290px, calc(100dvh - 390px), 500px); width: clamp(244px, 74vw, 300px); border-radius: 24px; }
-      .footer { justify-content: space-between; }
-    }
-    @media (max-width: 480px) {
-      .nav-right { gap: 14px; }
-      .nav-link { letter-spacing: 0.1em; }
-    }
-    /* short screens (landscape phones, tiny windows): drop the one-screen lock and allow
-       scrolling so the hero, cards, wordmark and footer never clip */
-    @media (max-height: 620px) {
-      body.home { height: auto; min-height: 100dvh; overflow-y: auto; }
-      .card { height: clamp(260px, 64vh, 340px); }
-      .carousel-wrap { padding: 8px 0; }
-    }
-
-    /* Placed AFTER the max-height:620px block and given extra specificity so it beats
-       `body.home { overflow-y: auto }` on short screens — the exact spot where the
-       existing `body.menu-open` lock currently loses and lets the page scroll
-       behind the open menu. */
-    body.sheet-open, body.home.sheet-open { overflow: hidden; }
-    body.menu-open, body.home.menu-open { overflow: hidden; }
-
-    @media (prefers-reduced-motion: reduce) {
-      .card, .card-icon, .card-arrow, .theme-toggle { transition: none; }
-      .card:hover { transform: none; }
-      .card:hover .card-icon { transform: none; }
-    }
-
-    /* ============================================================
-       MES MODE — hovering the Mes card takes over the hero
-       ============================================================ */
-    .hero { position: relative; }
-    .hero-title { position: relative; z-index: 2; }
-    .hero-line { position: relative; z-index: 2; }
-
-    /* "Apps" -> full "Mes: AI Reply & Translate" on one line, one size (fit to width by JS) */
-    .hero-swap, .hero-swap-decor, .hero-swap-soon {
-      position: absolute; left: var(--pad-x); bottom: clamp(10px, 2vh, 24px); z-index: 3;
-      white-space: nowrap; font-weight: 600; line-height: 1; letter-spacing: -0.02em;
-      color: #fff; opacity: 0; pointer-events: none;
-      transition: opacity 0.55s ease;
-    }
-    .hero-title canvas { transition: opacity 0.55s ease; }
-    body.mes-mode .hero-title canvas, body.decor-mode .hero-title canvas, body.soon-mode .hero-title canvas { opacity: 0; }
-    body.mes-mode .hero-title, body.decor-mode .hero-title, body.soon-mode .hero-title { color: transparent; }
-    body.mes-mode .hero-swap { opacity: 1; }
-    body.decor-mode .hero-swap-decor { opacity: 1; }
-    body.soon-mode .hero-swap-soon { opacity: 1; }
-
-    /* wordmark stays "SanFlorence" in mes mode (no swap) */
-
-    /* only the hovered/selected card: dark->light vertical gradient, blur fades out toward the bottom */
-    body.mes-mode .card:hover, body.mes-mode .card.pressed {
-      background: linear-gradient(180deg, rgba(1,3,12,0.93) 0%, rgba(6,11,28,0.6) 50%, rgba(34,48,86,0.12) 100%);
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-      border-color: rgba(255, 255, 255, 0.16);
-    }
-    body.mes-mode .card:hover::before, body.decor-mode .card:hover::before, body.soon-mode .card:hover::before,
-    body.mes-mode .card.pressed::before, body.decor-mode .card.pressed::before, body.soon-mode .card.pressed::before {
-      background: none;
-      opacity: 1;
-      z-index: 0;                  /* keep the blur BELOW the icon/text (z-index 1) — iOS Safari
-                                      otherwise composites a backdrop-filter pseudo OVER siblings,
-                                      which blurred the app icon and copy on the selected card */
-      backdrop-filter: blur(30px) saturate(160%);
-      -webkit-backdrop-filter: blur(30px) saturate(160%);
-      -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 38%, transparent 92%);
-      mask-image: linear-gradient(to bottom, #000 0%, #000 38%, transparent 92%);
-    }
-
-    /* tagline disappears in mes mode */
-    .hero-line { transition: opacity 0.5s ease; }
-    body.mes-mode .hero-line, body.decor-mode .hero-line, body.soon-mode .hero-line { opacity: 0; }
-
-    /* dreamy iMessage bubbles drifting up through the dark lower background */
-    .mes-bubbles {
-      position: fixed; inset: 0; z-index: 0;
-      pointer-events: none; overflow: hidden;
-      opacity: 0; transition: opacity 0.6s ease;
-    }
-    body.mes-mode .mes-bubbles { opacity: 1; }
-    .bubble {
-      position: absolute; top: 0;
-      font-weight: 500; padding: 9px 15px; border-radius: 19px; white-space: nowrap;
-      opacity: 0;
-      box-shadow: 0 12px 34px -16px rgba(0,0,40,0.7);
-      animation: rise 16s linear infinite;
-      animation-play-state: paused;
-      will-change: transform, opacity;
-    }
-    body.mes-mode .bubble { animation-play-state: running; }
-    .bubble.recv { background: rgba(255,255,255,0.9); color: #16161a; border-bottom-left-radius: 6px; }
-    .bubble.sent { background: linear-gradient(180deg, #2E97FF, #0A6CFF); color: #fff; border-bottom-right-radius: 6px; }
-    .bubble.mid { filter: blur(2px); }
-    .bubble.far { filter: blur(5px); animation-name: rise-soft; }
-    .bubble.typing { display: inline-flex; align-items: center; gap: 6px; padding: 14px 18px; }
-    .bubble.typing i { width: 9px; height: 9px; border-radius: 50%; background: rgba(0,0,0,0.35); animation: typing-dot 1.4s ease-in-out infinite; animation-play-state: paused; }
-    .bubble.sent.typing i { background: rgba(255,255,255,0.9); }
-    .bubble.typing i:nth-child(2) { animation-delay: 0.2s; }
-    .bubble.typing i:nth-child(3) { animation-delay: 0.4s; }
-    body.mes-mode .bubble.typing i { animation-play-state: running; }
-    @keyframes typing-dot { 0%, 60%, 100% { opacity: 0.35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
-    @keyframes rise {
-      0%   { transform: translateY(76vh); opacity: 0; }
-      14%  { opacity: 1; }
-      85%  { opacity: 1; }
-      100% { transform: translateY(-12vh); opacity: 0; }
-    }
-    @keyframes rise-soft {
-      0%   { transform: translateY(76vh); opacity: 0; }
-      16%  { opacity: 0.66; }
-      82%  { opacity: 0.66; }
-      100% { transform: translateY(-14vh); opacity: 0; }
-    }
-
-    /* DECOR MODE — warm "redesign" takeover on the DIY Decor AI card */
-    body.decor-mode .card:hover, body.decor-mode .card.pressed {
-      background: linear-gradient(180deg, rgba(18,8,2,0.92) 0%, rgba(40,20,6,0.58) 50%, rgba(150,95,40,0.12) 100%);
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-      border-color: rgba(255, 226, 196, 0.22);
-    }
-    .decor-bits {
-      position: fixed; inset: 0; z-index: 0;
-      pointer-events: none; overflow: hidden;
-      opacity: 0; transition: opacity 0.6s ease;
-    }
-    body.decor-mode .decor-bits { opacity: 1; }
-    .swatch {
-      position: absolute; top: 0;
-      border-radius: 12px;
-      opacity: 0;
-      box-shadow: 0 16px 40px -18px rgba(40,18,0,0.6);
-      animation: rise 18s linear infinite;
-      animation-play-state: paused;
-      will-change: transform, opacity;
-    }
-    body.decor-mode .swatch { animation-play-state: running; }
-    .swatch.mid { filter: blur(2px); }
-    .swatch.far { filter: blur(6px); animation-name: rise-soft; }
-    .swatch.palette { display: inline-flex; gap: 7px; padding: 12px; background: rgba(244,236,224,0.95); border-radius: 16px; }
-    .swatch.palette i { width: 16px; height: 16px; border-radius: 50%; display: block; }
-
-    /* SOON MODE — violet "in the studio" takeover on the upcoming-app cards */
-    body.soon-mode .card:hover, body.soon-mode .card.pressed {
-      background: linear-gradient(180deg, rgba(8,3,20,0.93) 0%, rgba(20,8,42,0.6) 50%, rgba(80,50,140,0.12) 100%);
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-      border-color: rgba(214, 196, 255, 0.22);
-    }
-    .soon-bits {
-      position: fixed; inset: 0; z-index: 0;
-      pointer-events: none; overflow: hidden;
-      opacity: 0; transition: opacity 0.6s ease;
-    }
-    body.soon-mode .soon-bits { opacity: 1; }
-    .star {
-      position: absolute; top: 0; opacity: 0;
-      animation: rise 20s linear infinite;
-      animation-play-state: paused;
-      will-change: transform, opacity;
-    }
-    body.soon-mode .star { animation-play-state: running; }
-    .star.far { animation-name: rise-soft; filter: blur(1.5px); }
-    .star i {
-      display: block; width: 100%; height: 100%; border-radius: 50%;
-      background: #fff;
-      box-shadow: 0 0 10px 2px rgba(214,196,255,0.85), 0 0 24px 7px rgba(150,110,255,0.45);
-      animation: twinkle 3.2s ease-in-out infinite;
-    }
-    .soon-bits .star:nth-child(2n) i { animation-delay: -1.4s; }
-    .soon-bits .star:nth-child(3n) i { animation-delay: -2.6s; }
-    @keyframes twinkle { 0%, 100% { opacity: 0.35; transform: scale(0.7); } 50% { opacity: 1; transform: scale(1.15); } }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>@media (prefers-reduced-motion: no-preference){@view-transition{navigation:auto}}</style>
+<title>SanFlorence: apps made with care, for everyday life</title>
+<meta name="description" content="SanFlorence Digital is a software company from California. Meet Tunnel, DIY Decor, Heya, Muslim Mindscape and Fuzzmotor Club, live on the App Store and Google Play.">
+<link rel="canonical" href="https://sanflorence.com/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#F5F6F8">
+<meta name="color-scheme" content="light">
+<script>(function(d){var t;try{t=localStorage.getItem('sf-theme')}catch(e){}if(t!=='dark')t='light';d.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(m&&t==='dark')m.content='#0A0B0E';m=document.querySelector('meta[name="color-scheme"]');if(m&&t==='dark')m.content='dark'})(document.documentElement)</script>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SanFlorence">
+<meta property="og:title" content="SanFlorence: apps made with care, for everyday life">
+<meta property="og:description" content="SanFlorence Digital is a software company from California. Meet Tunnel, DIY Decor, Heya, Muslim Mindscape and Fuzzmotor Club, live on the App Store and Google Play.">
+<meta property="og:url" content="https://sanflorence.com/">
+<meta property="og:image" content="https://sanflorence.com/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="SanFlorence Digital, a software company from California">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SanFlorence: apps made with care, for everyday life">
+<meta name="twitter:description" content="SanFlorence Digital is a software company from California. Meet Tunnel, DIY Decor, Heya, Muslim Mindscape and Fuzzmotor Club, live on the App Store and Google Play.">
+<meta name="twitter:image" content="https://sanflorence.com/assets/og.jpg">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="assets/sf-favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="preload" href="assets/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"selector_matches":"[target=_blank]"}}]},"eagerness":"moderate"}]}</script>
+<meta name='impact-site-verification' value='88f6b624-d2ef-4db9-862a-21c52759057d'>
+<script>document.documentElement.classList.add('js');</script>
+<link rel="stylesheet" href="site.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://sanflorence.com/#org", "name": "SanFlorence", "legalName": "SanFlorence Digital LLC", "url": "https://sanflorence.com/", "logo": "https://sanflorence.com/assets/sf-favicon.svg", "email": "hello@sanflorence.com", "address": {"@type": "PostalAddress", "addressRegion": "CA", "addressCountry": "US"}}, {"@type": "WebSite", "@id": "https://sanflorence.com/#website", "url": "https://sanflorence.com/", "name": "SanFlorence", "inLanguage": "en", "publisher": {"@id": "https://sanflorence.com/#org"}}, {"@type": "SoftwareApplication", "name": "Tunnel - Couples App", "operatingSystem": "iOS", "applicationCategory": "SocialNetworkingApplication", "description": "Send a hug, play games for couples and stay close with widgets for two.", "url": "https://sanflorence.com/tunnel", "installUrl": "https://apps.apple.com/us/app/id6761229621", "sameAs": ["https://apps.apple.com/us/app/id6761229621"], "publisher": {"@id": "https://sanflorence.com/#org"}}, {"@type": "SoftwareApplication", "name": "DIY Decor: AI Room Makeover", "operatingSystem": "iOS", "applicationCategory": "LifestyleApplication", "description": "Take one photo of a room and see it redesigned, then shop the whole look.", "url": "https://sanflorence.com/diy-decor", "installUrl": "https://apps.apple.com/us/app/id6760288379", "sameAs": ["https://apps.apple.com/us/app/id6760288379"], "publisher": {"@id": "https://sanflorence.com/#org"}}, {"@type": "SoftwareApplication", "name": "Heya: Home Decor", "operatingSystem": "iOS, Android", "applicationCategory": "LifestyleApplication", "description": "Discover furniture, lighting and rugs from brands in Japan, Europe and beyond, then build a room you can afford.", "url": "https://sanflorence.com/heya", "installUrl": "https://apps.apple.com/us/app/id6826703674", "sameAs": ["https://apps.apple.com/us/app/id6826703674", "https://play.google.com/store/apps/details?id=com.sanflorence.heya"], "publisher": {"@id": "https://sanflorence.com/#org"}}, {"@type": "SoftwareApplication", "name": "Muslim Mindscape", "operatingSystem": "iOS, Android", "applicationCategory": "LifestyleApplication", "description": "One-tap dhikr, a digital tasbih, prayer times, full adhan and qibla, in calm animated themes.", "url": "https://sanflorence.com/muslim-mindscape", "installUrl": "https://apps.apple.com/us/app/id6848844575", "sameAs": ["https://apps.apple.com/us/app/id6848844575", "https://play.google.com/store/apps/details?id=com.sanflorence.mmapp"], "publisher": {"@id": "https://sanflorence.com/#org"}}, {"@type": "SoftwareApplication", "name": "Fuzzmotor Club: Car Games", "operatingSystem": "Android", "applicationCategory": "GameApplication", "description": "One solo drive and six quick games for two: race, drift, drag and more. No accounts, no ads, and it works offline.", "url": "https://sanflorence.com/fuzzmotor", "installUrl": "https://play.google.com/store/apps/details?id=com.fuzzmotor.club", "sameAs": ["https://play.google.com/store/apps/details?id=com.fuzzmotor.club"], "publisher": {"@id": "https://sanflorence.com/#org"}}]}</script>
 </head>
-<body class="home">
-
-  <canvas id="bg" aria-hidden="true"></canvas>
-
-  <!-- dreamy iMessage bubbles for "Mes mode" — rise through the dark lower background -->
-  <div class="mes-bubbles" aria-hidden="true">
-    <span class="bubble recv far" style="left:4%;  font-size:19px; animation-duration:22s; animation-delay:-2s;">did you try Mes??</span>
-    <span class="bubble recv typing far" style="left:13%; animation-duration:19s; animation-delay:-10s;"><i></i><i></i><i></i></span>
-    <span class="bubble sent mid" style="left:22%; font-size:20px; animation-duration:18s; animation-delay:-6s;">it replies for me 😭</span>
-    <span class="bubble sent far" style="left:33%; font-size:19px; animation-duration:25s; animation-delay:-14s;">translates everything 🌍</span>
-    <span class="bubble recv mid" style="left:45%; font-size:19px; animation-duration:23s; animation-delay:-17s;">sending to the gc 🙌</span>
-    <span class="bubble recv mid" style="left:56%; font-size:20px; animation-duration:17s; animation-delay:-4s;">AI wrote this 😂</span>
-    <span class="bubble sent far" style="left:67%; font-size:21px; animation-duration:15s; animation-delay:-9s;">obsessed 😍</span>
-    <span class="bubble sent typing mid" style="left:77%; animation-duration:16s; animation-delay:-3s;"><i></i><i></i><i></i></span>
-    <span class="bubble recv far" style="left:85%; font-size:19px; animation-duration:20s; animation-delay:-1s;">omw, 5 min</span>
-    <span class="bubble sent far" style="left:93%; font-size:18px; animation-duration:26s; animation-delay:-13s;">🎉</span>
-  </div>
-
-  <!-- floating design swatches for "Decor mode" — a mood board drifting up -->
-  <div class="decor-bits" aria-hidden="true">
-    <span class="swatch far" style="left:5%;  width:64px; height:64px; background:#C46A4A; animation-duration:22s; animation-delay:-3s;"></span>
-    <span class="swatch mid" style="left:14%; width:52px; height:72px; background:#93A188; animation-duration:18s; animation-delay:-11s;"></span>
-    <span class="swatch palette mid" style="left:23%; animation-duration:20s; animation-delay:-6s;"><i style="background:#C46A4A"></i><i style="background:#ECDFC8"></i><i style="background:#8F8B5E"></i><i style="background:#7A5640"></i></span>
-    <span class="swatch far" style="left:35%; width:78px; height:60px; background:#7E9AAE; animation-duration:24s; animation-delay:-15s;"></span>
-    <span class="swatch mid" style="left:46%; width:58px; height:58px; background:#D6A14C; animation-duration:17s; animation-delay:-4s;"></span>
-    <span class="swatch far" style="left:57%; width:66px; height:86px; background:#E0B7AC; animation-duration:23s; animation-delay:-9s;"></span>
-    <span class="swatch palette far" style="left:69%; animation-duration:25s; animation-delay:-13s;"><i style="background:#7E9AAE"></i><i style="background:#ECDFC8"></i><i style="background:#D6A14C"></i><i style="background:#3E3A36"></i></span>
-    <span class="swatch mid" style="left:80%; width:54px; height:54px; background:#8F8B5E; animation-duration:16s; animation-delay:-2s;"></span>
-    <span class="swatch far" style="left:88%; width:74px; height:64px; background:#7A5640; animation-duration:21s; animation-delay:-8s;"></span>
-    <span class="swatch mid" style="left:95%; width:48px; height:62px; background:#ECDFC8; animation-duration:19s; animation-delay:-17s;"></span>
-  </div>
-
-  <!-- twinkling stardust for "Coming Soon" mode — something taking shape -->
-  <div class="soon-bits" aria-hidden="true">
-    <span class="star far" style="left:6%;  width:9px;  height:9px;  animation-duration:24s; animation-delay:-2s;"><i></i></span>
-    <span class="star"     style="left:15%; width:13px; height:13px; animation-duration:18s; animation-delay:-10s;"><i></i></span>
-    <span class="star far" style="left:24%; width:7px;  height:7px;  animation-duration:26s; animation-delay:-6s;"><i></i></span>
-    <span class="star"     style="left:33%; width:16px; height:16px; animation-duration:15s; animation-delay:-13s;"><i></i></span>
-    <span class="star far" style="left:43%; width:8px;  height:8px;  animation-duration:23s; animation-delay:-4s;"><i></i></span>
-    <span class="star"     style="left:53%; width:11px; height:11px; animation-duration:19s; animation-delay:-16s;"><i></i></span>
-    <span class="star far" style="left:63%; width:9px;  height:9px;  animation-duration:25s; animation-delay:-8s;"><i></i></span>
-    <span class="star"     style="left:72%; width:14px; height:14px; animation-duration:17s; animation-delay:-1s;"><i></i></span>
-    <span class="star far" style="left:82%; width:7px;  height:7px;  animation-duration:22s; animation-delay:-12s;"><i></i></span>
-    <span class="star"     style="left:90%; width:12px; height:12px; animation-duration:20s; animation-delay:-5s;"><i></i></span>
-    <span class="star far" style="left:96%; width:8px;  height:8px;  animation-duration:27s; animation-delay:-15s;"><i></i></span>
-  </div>
-
-  <!-- ===================== NAV ===================== -->
-  <nav class="nav">
-    <a class="nav-brand" href="index.html" aria-label="SanFlorence Digital — home">
-      <img class="nav-logo" src="assets/sf-logo.svg" alt="" width="24" height="24">
-      <span class="brand-text">SanFlorence Digital</span>
-    </a>
-    <div class="nav-right">
-      <a class="nav-link" href="faq.html">FAQ</a>
-      <a class="nav-link" href="terms.html">Terms</a>
-      <a class="nav-link" href="privacy.html">Privacy</a>
-      <a class="nav-link" href="contact.html">Contact</a>
-      <a class="nav-link nav-link-cta" href="waitlist.html">Join Waitlist</a>
-    </div>
-    <button class="nav-burger" id="navBurger" type="button" aria-label="Open menu" aria-expanded="false">
-      <span></span><span></span>
-    </button>
-  </nav>
-
-  <div class="menu" id="navMenu">
-    <nav class="menu-links" aria-label="Mobile">
-      <a href="index.html">Home</a>
-      <a href="faq.html">FAQ</a>
-      <a href="terms.html">Terms of Use</a>
-      <a href="privacy.html">Privacy Policy</a>
-      <a href="contact.html">Contact</a>
-      <a href="waitlist.html">Join Waitlist</a>
-    </nav>
-    <div class="menu-foot">© 2026 SanFlorence Digital LLC</div>
-  </div>
-
-  <!-- ===================== WAITLIST SHEET ===================== -->
-  <div class="sheet" id="waitlistSheet" role="dialog" aria-modal="true" aria-labelledby="waitlistTitle" aria-hidden="true">
-    <div class="sheet-panel" tabindex="-1">
-      <button class="sheet-close" id="waitlistClose" type="button" aria-label="Close">&times;</button>
-      <div class="sheet-kicker">Waitlist</div>
-      <h2 class="sheet-title" id="waitlistTitle">Front of the line, please.</h2>
-      <p class="sheet-copy">We build slowly, and we like giving things away. One list for both — first looks at new apps, and a seat at every giveaway we run.</p>
-
-      <div class="prize">
-        🎁 <strong>Three winners. A full year free, each</strong> — winner's choice of Mes or DIY Decor AI.
-        <span class="prize-fine">No purchase necessary · 18+ · Open worldwide · <a href="waitlist.html#giveaway">Full terms</a></span>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav" data-nav>
+  <div class="nav__bar wrap">
+    <a class="logo" href="#top" aria-label="SanFlorence home"><span class="logo__mark"><img src="assets/sf-logo.svg" alt="" width="18" height="18"></span><span class="logo__word">SanFlorence</span></a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item" data-menu>
+        <button class="nav__link nav__trigger" type="button" aria-expanded="false" aria-controls="apps-menu">Apps <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 4.5 3.5 3.5 3.5-3.5"/></svg></button>
+        <div class="menu" id="apps-menu">
+          <ul class="menu__apps"><li><a class="menu__app" href="/tunnel"><img class="app-icon" src="assets/icons/tunnel.webp" alt="" width="44" height="44" decoding="async"><span class="menu__text"><span class="menu__name">Tunnel</span><span class="menu__meta">Couples app · iPhone</span></span></a></li><li><a class="menu__app" href="/diy-decor"><img class="app-icon" src="assets/icons/decor.webp" alt="" width="44" height="44" decoding="async"><span class="menu__text"><span class="menu__name">DIY Decor</span><span class="menu__meta">AI room makeover · iPhone &amp; iPad</span></span></a></li><li><a class="menu__app" href="/heya"><img class="app-icon" src="assets/icons/heya.webp" alt="" width="44" height="44" decoding="async"><span class="menu__text"><span class="menu__name">Heya</span><span class="menu__meta">Home decor · iPhone &amp; Android</span></span></a></li><li><a class="menu__app" href="/muslim-mindscape"><img class="app-icon" src="assets/icons/mindscape.webp" alt="" width="44" height="44" decoding="async"><span class="menu__text"><span class="menu__name">Muslim Mindscape</span><span class="menu__meta">Dhikr &amp; prayer · iPhone, iPad &amp; Android</span></span></a></li><li><a class="menu__app" href="/fuzzmotor"><img class="app-icon" src="assets/icons/fuzzmotor.webp" alt="" width="44" height="44" decoding="async"><span class="menu__text"><span class="menu__name">Fuzzmotor Club</span><span class="menu__meta">Car games · Android</span></span></a></li></ul>
+          <a class="menu__foot" href="/waitlist"><span class="pill">Coming soon</span><span class="menu__soon">I Wanna Be</span><span class="menu__join">Join the waitlist <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/></svg></span></a>
+        </div>
       </div>
-
-      <form class="form" id="waitlistSheetForm" data-waitlist novalidate>
-        <div class="field">
-          <label for="wls-email">Email <span class="req">*</span></label>
-          <input id="wls-email" name="email" type="email" placeholder="you@example.com" required autocomplete="email" inputmode="email">
-        </div>
-        <div class="field">
-          <label for="wls-ig">Instagram <span class="opt">(optional)</span></label>
-          <input id="wls-ig" name="instagram" type="text" placeholder="@yourhandle" autocomplete="off" spellcheck="false">
-        </div>
-        <div class="hp" aria-hidden="true">
-          <label for="wls-website">Website</label>
-          <input id="wls-website" name="website" type="text" tabindex="-1" autocomplete="off">
-        </div>
-        <div class="form-actions">
-          <button class="btn" type="submit">Join Waitlist</button>
-        </div>
-        <span class="form-note">A handful of emails a year — a new app, or a giveaway, and nothing else. Reply “unsubscribe” any time and we'll quietly take you off. See our <a href="privacy.html">Privacy Policy</a>.</span>
-        <p class="form-status" role="status" aria-live="polite"></p>
-      </form>
+      <a class="nav__link" href="#company">Company</a>
+      <a class="nav__link" href="/faq">FAQ</a>
+    </nav>
+    <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.6A8.3 8.3 0 0 1 9.4 4a8.3 8.3 0 1 0 10.6 10.6z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg></button>
+    <a class="btn btn--ink btn--sm nav__cta" href="/contact">Contact</a>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-sheet" aria-label="Open menu"><span></span><span></span></button>
+  </div>
+  <div class="sheet" id="nav-sheet">
+    <div class="sheet__inner wrap">
+      <p class="sheet__label">Apps</p>
+      <ul class="sheet__apps"><li><a class="sheet__app" href="/tunnel"><img class="app-icon" src="assets/icons/tunnel.webp" alt="" width="48" height="48" decoding="async"><span class="menu__text"><span class="menu__name">Tunnel</span><span class="menu__meta">Couples app · iPhone</span></span><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/></svg></a></li><li><a class="sheet__app" href="/diy-decor"><img class="app-icon" src="assets/icons/decor.webp" alt="" width="48" height="48" decoding="async"><span class="menu__text"><span class="menu__name">DIY Decor</span><span class="menu__meta">AI room makeover · iPhone &amp; iPad</span></span><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/></svg></a></li><li><a class="sheet__app" href="/heya"><img class="app-icon" src="assets/icons/heya.webp" alt="" width="48" height="48" decoding="async"><span class="menu__text"><span class="menu__name">Heya</span><span class="menu__meta">Home decor · iPhone &amp; Android</span></span><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/></svg></a></li><li><a class="sheet__app" href="/muslim-mindscape"><img class="app-icon" src="assets/icons/mindscape.webp" alt="" width="48" height="48" decoding="async"><span class="menu__text"><span class="menu__name">Muslim Mindscape</span><span class="menu__meta">Dhikr &amp; prayer · iPhone, iPad &amp; Android</span></span><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/></svg></a></li><li><a class="sheet__app" href="/fuzzmotor"><img class="app-icon" src="assets/icons/fuzzmotor.webp" alt="" width="48" height="48" decoding="async"><span class="menu__text"><span class="menu__name">Fuzzmotor Club</span><span class="menu__meta">Car games · Android</span></span><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/></svg></a></li></ul>
+      <ul class="sheet__links">
+        <li><a href="#company">Company</a></li>
+        <li><a href="/faq">FAQ</a></li>
+        <li><a href="/contact">Contact</a></li>
+        <li><a href="/waitlist">Waitlist</a></li>
+      </ul>
+      <div class="sheet__foot">
+        <a href="mailto:hello@sanflorence.com">hello@sanflorence.com</a>
+        <span><a href="/privacy">Privacy</a><a href="/terms">Terms</a></span>
+      </div>
     </div>
   </div>
-
-  <div class="home-main">
-
-    <!-- ===================== HERO ===================== -->
-    <header class="hero">
-      <div class="hero-swap" aria-hidden="true">Mes iMessage App</div>
-      <div class="hero-swap-decor" aria-hidden="true">Design Any Space</div>
-      <div class="hero-swap-soon" aria-hidden="true">Coming Soon</div>
-      <h1 class="hero-title">Apps</h1>
-      <p class="hero-line" aria-label="Thoughtful apps, crafted with love in the SF Bay Area."><span class="hl-text">Thoughtful apps, crafted with love in the SF Bay Area.</span><span class="hl-caret" aria-hidden="true"></span></p>
+</header>
+<main id="main">
+<section class="hero" id="top" data-app="tunnel" aria-labelledby="hero-title">
+  <canvas class="hero__tunnel" data-tunnel aria-hidden="true"></canvas>
+  <div class="hero__copy wrap">
+    <p class="kicker hero__kicker">Software company · San Francisco Bay Area</p>
+    <h1 class="display hero__title" id="hero-title" aria-label="Apps made with care."><span class="hero__type" aria-hidden="true" data-type><span class="w" style="--w:0"><span class="ch" style="--k:0">A</span><span class="ch" style="--k:1">p</span><span class="ch" style="--k:2">p</span><span class="ch" style="--k:3">s</span></span> <span class="w" style="--w:1"><span class="ch" style="--k:4">m</span><span class="ch" style="--k:5">a</span><span class="ch" style="--k:6">d</span><span class="ch" style="--k:7">e</span></span> <span class="w" style="--w:2"><span class="ch" style="--k:8">w</span><span class="ch" style="--k:9">i</span><span class="ch" style="--k:10">t</span><span class="ch" style="--k:11">h</span></span> <span class="w" style="--w:3"><span class="ch" style="--k:12">c</span><span class="ch" style="--k:13">a</span><span class="ch" style="--k:14">r</span><span class="ch" style="--k:15">e</span><span class="ch ch--dot" style="--k:16">.</span></span></span></h1>
+    <div class="hero__actions">
+      <a class="btn btn--ink" href="#apps">Explore the apps</a>
+      <a class="link-arrow" href="#company"><span>About SanFlorence</span><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/></svg></a>
+    </div>
+  </div>
+  <div class="stage" data-stage data-apps="5">
+    <div class="stage__light" aria-hidden="true"><span style="--light:#9A6BFF"></span><span style="--light:#E2783C"></span><span style="--light:#FFC83A"></span><span style="--light:#35C6A2"></span><span style="--light:#3F7DFF"></span></div>
+    <div class="stage__view" role="group" aria-label="Our apps">
+      <div class="ring" data-ring><a class="ring__card" href="/tunnel" style="--i:0" data-app="tunnel" draggable="false"><img class="cover__art" src="assets/hero/tunnel-a.webp" srcset="assets/hero/sm/tunnel-a.webp 400w, assets/hero/tunnel-a.webp 720w" sizes="(max-width: 1100px) 200px, 300px" alt="" width="720" height="960" decoding="async" fetchpriority="high" draggable="false"><span class="cover__glass"></span><span class="cover__cap"><img class="app-icon" src="assets/icons/tunnel.webp" alt="" width="44" height="44" decoding="async"><span class="cover__name">Tunnel</span><span class="cover__kind">Couples app</span></span></a><a class="ring__card" href="/diy-decor" style="--i:1" data-app="decor" draggable="false"><img class="cover__art" src="assets/hero/decor-a.webp" srcset="assets/hero/sm/decor-a.webp 400w, assets/hero/decor-a.webp 720w" sizes="(max-width: 1100px) 200px, 300px" alt="" width="720" height="960" decoding="async" draggable="false"><span class="cover__glass"></span><span class="cover__cap"><img class="app-icon" src="assets/icons/decor.webp" alt="" width="44" height="44" decoding="async"><span class="cover__name">DIY Decor</span><span class="cover__kind">AI room makeover</span></span></a><a class="ring__card" href="/heya" style="--i:2" data-app="heya" draggable="false"><img class="cover__art" src="assets/hero/heya-a.webp" srcset="assets/hero/sm/heya-a.webp 400w, assets/hero/heya-a.webp 720w" sizes="(max-width: 1100px) 200px, 300px" alt="" width="720" height="960" decoding="async" draggable="false"><span class="cover__glass"></span><span class="cover__cap"><img class="app-icon" src="assets/icons/heya.webp" alt="" width="44" height="44" decoding="async"><span class="cover__name">Heya</span><span class="cover__kind">Home decor</span></span></a><a class="ring__card" href="/muslim-mindscape" style="--i:3" data-app="mindscape" draggable="false"><img class="cover__art" src="assets/hero/mindscape-a.webp" srcset="assets/hero/sm/mindscape-a.webp 400w, assets/hero/mindscape-a.webp 720w" sizes="(max-width: 1100px) 200px, 300px" alt="" width="720" height="960" decoding="async" draggable="false"><span class="cover__glass"></span><span class="cover__cap"><img class="app-icon" src="assets/icons/mindscape.webp" alt="" width="44" height="44" decoding="async"><span class="cover__name">Muslim Mindscape</span><span class="cover__kind">Dhikr &amp; prayer</span></span></a><a class="ring__card" href="/fuzzmotor" style="--i:4" data-app="fuzzmotor" draggable="false"><img class="cover__art" src="assets/hero/fuzzmotor-a.webp" srcset="assets/hero/sm/fuzzmotor-a.webp 400w, assets/hero/fuzzmotor-a.webp 720w" sizes="(max-width: 1100px) 200px, 300px" alt="" width="720" height="960" decoding="async" loading="lazy" draggable="false"><span class="cover__glass"></span><span class="cover__cap"><img class="app-icon" src="assets/icons/fuzzmotor.webp" alt="" width="44" height="44" decoding="async"><span class="cover__name">Fuzzmotor Club</span><span class="cover__kind">Car games</span></span></a><a class="ring__card" href="/tunnel" style="--i:5" data-app="tunnel" draggable="false" tabindex="-1" aria-hidden="true"><img class="cover__art" src="assets/hero/tunnel-b.webp" srcset="assets/hero/sm/tunnel-b.webp 400w, assets/hero/tunnel-b.webp 720w" sizes="(max-width: 1100px) 200px, 300px" alt="" width="720" height="960" decoding="async" loading="lazy" draggable="false"><span class="cover__glass"></span><span class="cover__cap"><img class="app-icon" src="assets/icons/tunnel.webp" alt="" width="44" height="44" decoding="async"><span class="cover__name">Tunnel</span><span class="cover__kind">Couples app</span></span></a><a class="ring__card" href="/diy-decor" style="--i:6" data-app="decor" draggable="false" tabindex="-1" aria-hidden="true"><img class="cover__art" src="assets/hero/decor-b.webp" srcset="assets/hero/sm/decor-b.webp 400w, assets/hero/decor-b.webp 720w" sizes="(max-width: 1100px) 200px, 300px" alt="" width="720" height="960" decoding="async" loading="lazy" draggable="false"><span class="cover__glass"></span><span class="cover__cap"><img class="app-icon" src="assets/icons/decor.webp" alt="" width="44" height="44" decoding="async"><span class="cover__name">DIY Decor</span><span class="cover__kind">AI room makeover</span></span></a><a class="ring__card" href="/heya" style="--i:7" data-app="heya" draggable="false" tabindex="-1" aria-hidden="true"><img class="cover__art" src="assets/hero/heya-b.webp" srcset="assets/hero/sm/heya-b.webp 400w, assets/hero/heya-b.webp 720w" sizes="(max-width: 1100px) 200px, 300px" alt="" width="720" height="960" decoding="async" loading="lazy" draggable="false"><span class="cover__glass"></span><span class="cover__cap"><img class="app-icon" src="assets/icons/heya.webp" alt="" width="44" height="44" decoding="async"><span class="cover__name">Heya</span><span class="cover__kind">Home decor</span></span></a><a class="ring__card" href="/muslim-mindscape" style="--i:8" data-app="mindscape" draggable="false" tabindex="-1" aria-hidden="true"><img class="cover__art" src="assets/hero/mindscape-b.webp" srcset="assets/hero/sm/mindscape-b.webp 400w, assets/hero/mindscape-b.webp 720w" sizes="(max-width: 1100px) 200px, 300px" alt="" width="720" height="960" decoding="async" loading="lazy" draggable="false"><span class="cover__glass"></span><span class="cover__cap"><img class="app-icon" src="assets/icons/mindscape.webp" alt="" width="44" height="44" decoding="async"><span class="cover__name">Muslim Mindscape</span><span class="cover__kind">Dhikr &amp; prayer</span></span></a><a class="ring__card" href="/fuzzmotor" style="--i:9" data-app="fuzzmotor" draggable="false" tabindex="-1" aria-hidden="true"><img class="cover__art" src="assets/hero/fuzzmotor-b.webp" srcset="assets/hero/sm/fuzzmotor-b.webp 400w, assets/hero/fuzzmotor-b.webp 720w" sizes="(max-width: 1100px) 200px, 300px" alt="" width="720" height="960" decoding="async" loading="lazy" draggable="false"><span class="cover__glass"></span><span class="cover__cap"><img class="app-icon" src="assets/icons/fuzzmotor.webp" alt="" width="44" height="44" decoding="async"><span class="cover__name">Fuzzmotor Club</span><span class="cover__kind">Car games</span></span></a><a class="ring__card" href="/tunnel" style="--i:10" data-app="tunnel" draggable="false" tabindex="-1" aria-hidden="true"><img class="cover__art" src="assets/hero/tunnel-a.webp" srcset="assets/hero/sm/tunnel-a.webp 400w, assets/hero/tunnel-a.webp 720w" sizes="(max-width: 1100px) 200px, 300px" alt="" width="720" height="960" decoding="async" loading="lazy" draggable="false"><span class="cover__glass"></span><span class="cover__cap"><img class="app-icon" src="assets/icons/tunnel.webp" alt="" width="44" height="44" decoding="async"><span class="cover__name">Tunnel</span><span class="cover__kind">Couples app</span></span></a><a class="ring__card" href="/diy-decor" style="--i:11" data-app="decor" draggable="false" tabindex="-1" aria-hidden="true"><img class="cover__art" src="assets/hero/decor-a.webp" srcset="assets/hero/sm/decor-a.webp 400w, assets/hero/decor-a.webp 720w" sizes="(max-width: 1100px) 200px, 300px" alt="" width="720" height="960" decoding="async" loading="lazy" draggable="false"><span class="cover__glass"></span><span class="cover__cap"><img class="app-icon" src="assets/icons/decor.webp" alt="" width="44" height="44" decoding="async"><span class="cover__name">DIY Decor</span><span class="cover__kind">AI room makeover</span></span></a><a class="ring__card" href="/heya" style="--i:12" data-app="heya" draggable="false" tabindex="-1" aria-hidden="true"><img class="cover__art" src="assets/hero/heya-a.webp" srcset="assets/hero/sm/heya-a.webp 400w, assets/hero/heya-a.webp 720w" sizes="(max-width: 1100px) 200px, 300px" alt="" width="720" height="960" decoding="async" loading="lazy" draggable="false"><span class="cover__glass"></span><span class="cover__cap"><img class="app-icon" src="assets/icons/heya.webp" alt="" width="44" height="44" decoding="async"><span class="cover__name">Heya</span><span class="cover__kind">Home decor</span></span></a><a class="ring__card" href="/muslim-mindscape" style="--i:13" data-app="mindscape" draggable="false" tabindex="-1" aria-hidden="true"><img class="cover__art" src="assets/hero/mindscape-a.webp" srcset="assets/hero/sm/mindscape-a.webp 400w, assets/hero/mindscape-a.webp 720w" sizes="(max-width: 1100px) 200px, 300px" alt="" width="720" height="960" decoding="async" loading="lazy" draggable="false"><span class="cover__glass"></span><span class="cover__cap"><img class="app-icon" src="assets/icons/mindscape.webp" alt="" width="44" height="44" decoding="async"><span class="cover__name">Muslim Mindscape</span><span class="cover__kind">Dhikr &amp; prayer</span></span></a><a class="ring__card" href="/fuzzmotor" style="--i:14" data-app="fuzzmotor" draggable="false" tabindex="-1" aria-hidden="true"><img class="cover__art" src="assets/hero/fuzzmotor-a.webp" srcset="assets/hero/sm/fuzzmotor-a.webp 400w, assets/hero/fuzzmotor-a.webp 720w" sizes="(max-width: 1100px) 200px, 300px" alt="" width="720" height="960" decoding="async" loading="lazy" draggable="false"><span class="cover__glass"></span><span class="cover__cap"><img class="app-icon" src="assets/icons/fuzzmotor.webp" alt="" width="44" height="44" decoding="async"><span class="cover__name">Fuzzmotor Club</span><span class="cover__kind">Car games</span></span></a><a class="ring__card" href="/tunnel" style="--i:15" data-app="tunnel" draggable="false" tabindex="-1" aria-hidden="true"><img class="cover__art" src="assets/hero/tunnel-b.webp" srcset="assets/hero/sm/tunnel-b.webp 400w, assets/hero/tunnel-b.webp 720w" sizes="(max-width: 1100px) 200px, 300px" alt="" width="720" height="960" decoding="async" loading="lazy" draggable="false"><span class="cover__glass"></span><span class="cover__cap"><img class="app-icon" src="assets/icons/tunnel.webp" alt="" width="44" height="44" decoding="async"><span class="cover__name">Tunnel</span><span class="cover__kind">Couples app</span></span></a><a class="ring__card" href="/diy-decor" style="--i:16" data-app="decor" draggable="false" tabindex="-1" aria-hidden="true"><img class="cover__art" src="assets/hero/decor-b.webp" srcset="assets/hero/sm/decor-b.webp 400w, assets/hero/decor-b.webp 720w" sizes="(max-width: 1100px) 200px, 300px" alt="" width="720" height="960" decoding="async" loading="lazy" draggable="false"><span class="cover__glass"></span><span class="cover__cap"><img class="app-icon" src="assets/icons/decor.webp" alt="" width="44" height="44" decoding="async"><span class="cover__name">DIY Decor</span><span class="cover__kind">AI room makeover</span></span></a><a class="ring__card" href="/heya" style="--i:17" data-app="heya" draggable="false" tabindex="-1" aria-hidden="true"><img class="cover__art" src="assets/hero/heya-b.webp" srcset="assets/hero/sm/heya-b.webp 400w, assets/hero/heya-b.webp 720w" sizes="(max-width: 1100px) 200px, 300px" alt="" width="720" height="960" decoding="async" draggable="false"><span class="cover__glass"></span><span class="cover__cap"><img class="app-icon" src="assets/icons/heya.webp" alt="" width="44" height="44" decoding="async"><span class="cover__name">Heya</span><span class="cover__kind">Home decor</span></span></a><a class="ring__card" href="/muslim-mindscape" style="--i:18" data-app="mindscape" draggable="false" tabindex="-1" aria-hidden="true"><img class="cover__art" src="assets/hero/mindscape-b.webp" srcset="assets/hero/sm/mindscape-b.webp 400w, assets/hero/mindscape-b.webp 720w" sizes="(max-width: 1100px) 200px, 300px" alt="" width="720" height="960" decoding="async" draggable="false"><span class="cover__glass"></span><span class="cover__cap"><img class="app-icon" src="assets/icons/mindscape.webp" alt="" width="44" height="44" decoding="async"><span class="cover__name">Muslim Mindscape</span><span class="cover__kind">Dhikr &amp; prayer</span></span></a><a class="ring__card" href="/fuzzmotor" style="--i:19" data-app="fuzzmotor" draggable="false" tabindex="-1" aria-hidden="true"><img class="cover__art" src="assets/hero/fuzzmotor-b.webp" srcset="assets/hero/sm/fuzzmotor-b.webp 400w, assets/hero/fuzzmotor-b.webp 720w" sizes="(max-width: 1100px) 200px, 300px" alt="" width="720" height="960" decoding="async" draggable="false"><span class="cover__glass"></span><span class="cover__cap"><img class="app-icon" src="assets/icons/fuzzmotor.webp" alt="" width="44" height="44" decoding="async"><span class="cover__name">Fuzzmotor Club</span><span class="cover__kind">Car games</span></span></a></div>
+    </div>
+    <div class="stage__bar wrap">
+      <div class="stage__nav">
+        <button class="stage__step" type="button" data-step="-1" aria-label="Previous app">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.75 3.5 5.25 8l4.5 4.5"/></svg>
+        </button>
+        <div class="stage__dots"><button class="stage__dot is-on" type="button" data-app="tunnel" aria-label="Show Tunnel" aria-current="true"></button><button class="stage__dot" type="button" data-app="decor" aria-label="Show DIY Decor"></button><button class="stage__dot" type="button" data-app="heya" aria-label="Show Heya"></button><button class="stage__dot" type="button" data-app="mindscape" aria-label="Show Muslim Mindscape"></button><button class="stage__dot" type="button" data-app="fuzzmotor" aria-label="Show Fuzzmotor Club"></button></div>
+        <button class="stage__step" type="button" data-step="1" aria-label="Next app">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6.25 3.5 4.5 4.5-4.5 4.5"/></svg>
+        </button>
+      </div>
+      <button class="stage__pause" type="button" aria-pressed="false" aria-label="Pause the moving gallery">
+        <svg class="i-pause" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><rect x="3.5" y="2.5" width="3" height="11" rx="1"/><rect x="9.5" y="2.5" width="3" height="11" rx="1"/></svg>
+        <svg class="i-play" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M4.5 2.9v10.2a.8.8 0 0 0 1.2.7l8.3-5.1a.8.8 0 0 0 0-1.4L5.7 2.2a.8.8 0 0 0-1.2.7z"/></svg>
+      </button>
+    </div>
+  </div>
+</section>
+<section class="apps section" id="apps" aria-labelledby="apps-title">
+  <div class="wrap">
+    <header class="apps__head reveal">
+      <h2 class="apps__title" id="apps-title">Five apps, <span>live today.</span></h2>
+      <p class="lead apps__lead">Each one does one job, carefully. Open an app to see how it works, or get it straight from its store.</p>
     </header>
-
-    <!-- ===================== CARDS ===================== -->
-    <div class="carousel-wrap">
-      <section class="carousel" id="carousel" aria-label="Apps">
-        <div class="track">
-
-          <!-- Card 1 — Mes -->
-          <article class="card" data-app="mes" data-href="https://apps.apple.com/us/app/mes-ai-reply-translate/id6761229621" style="--g1:#2E6BFF; --g2:#0026B8;">
-            <div class="card-head">
-              <span class="card-arrow" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
-              </span>
-            </div>
-            <div class="card-icon">
-              <img src="assets/icons/mes.png" alt="Mes app icon" width="256" height="256" loading="eager" decoding="async">
-            </div>
-            <div class="card-cat">Social Networking · iOS</div>
-            <h2 class="card-name">Mes: AI Reply &amp; Translate</h2>
-            <p class="card-tagline">AI replies &amp; instant translation, right in iMessage.</p>
-            <div class="card-foot">
-              <a class="card-store" href="https://apps.apple.com/us/app/mes-ai-reply-translate/id6761229621" target="_blank" rel="noopener">
-                <img src="assets/badge-appstore.svg" alt="Download Mes on the App Store">
-              </a>
-            </div>
-          </article>
-
-          <!-- Card 2 — DIY Decor AI: Room Design -->
-          <article class="card" data-app="decor" data-href="https://apps.apple.com/us/app/diy-decor-ai-room-design/id6760288379" style="--g1:#FF7A3D; --g2:#D7330A;">
-            <div class="card-head">
-              <span class="card-arrow" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
-              </span>
-            </div>
-            <div class="card-icon">
-              <img src="assets/icons/decor.jpg" alt="DIY Decor AI: Room Design app icon" width="256" height="256" loading="eager" decoding="async">
-            </div>
-            <div class="card-cat">Lifestyle · iOS</div>
-            <h2 class="card-name">DIY Decor AI</h2>
-            <div class="card-sub">AI room redesign</div>
-            <p class="card-tagline">See it redesigned, then DIY it.</p>
-            <div class="card-foot">
-              <a class="card-store" href="https://apps.apple.com/us/app/diy-decor-ai-room-design/id6760288379" target="_blank" rel="noopener">
-                <img src="assets/badge-appstore.svg" alt="Download DIY Decor AI on the App Store">
-              </a>
-            </div>
-          </article>
-
-          <!-- Card 3 — Waitlist / giveaway (was two generic "coming soon" placeholders) -->
-          <article class="card" data-app="soon" style="--g1:#8557F2; --g2:#3D14A8;">
-            <div class="card-head">
-              <span class="card-arrow" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
-              </span>
-            </div>
-            <div class="card-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="4" y="8" width="16" height="13" rx="1.5"/>
-                <path d="M4 12h16M12 8v13"/>
-                <path d="M12 8c-1.4-3-3.4-4-4.8-3s-1 3 .8 3M12 8c1.4-3 3.4-4 4.8-3s1 3-.8 3"/>
-              </svg>
-            </div>
-            <div class="card-cat">Giveaway</div>
-            <h2 class="card-name">A free year, on us.</h2>
-            <div class="card-sub">3 winners, worldwide</div>
-            <p class="card-tagline">Join the waitlist for new apps and every giveaway we run — winner's choice of Mes or DIY Decor AI.</p>
-            <div class="card-foot">
-              <span class="card-soon">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="14" height="11" rx="1.3"/><path d="M3 10.5h14M10 7v11"/><path d="M10 7c-1.2-2.5-2.8-3.3-4-2.5s-.8 2.5.7 2.5M10 7c1.2-2.5 2.8-3.3 4-2.5s.8 2.5-.7 2.5"/></svg>
-                Join Waitlist
-              </span>
-            </div>
-          </article>
-
-        </div>
-      </section>
-    </div>
-
-    <!-- ===================== GIANT WORDMARK ===================== -->
-    <section class="wordmark">
-      <canvas id="wm" aria-label="SanFlorence" role="img"></canvas>
-    </section>
-
-    <!-- ===================== FOOTER ===================== -->
-    <footer class="footer">
-      <span class="footer-copy">© 2026 SanFlorence Digital LLC</span>
-      <nav class="footer-links" aria-label="Footer">
-        <a href="faq.html">FAQ</a>
-        <a href="terms.html">Terms of Use</a>
-        <a href="privacy.html">Privacy Policy</a>
-        <a href="contact.html">Contact</a>
-      </nav>
-    </footer>
-
   </div>
-
-  <script>
-    /* ============================================================
-       THEME TOGGLE (drives the legal pages; homepage stays red/white)
-       ============================================================ */
-    (function () {
-      var root = document.documentElement;
-      var toggle = document.getElementById('themeToggle');
-      var KEY = 'sf-theme';
-      var SUN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>';
-      var MOON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
-      function systemDark() { return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches; }
-      function stored() { try { var t = localStorage.getItem(KEY); return (t === 'dark' || t === 'light') ? t : null; } catch (e) { return null; } }
-      function effective() { return stored() || (systemDark() ? 'dark' : 'light'); }
-      function paintIcon() { if (toggle) toggle.innerHTML = effective() === 'dark' ? SUN : MOON; }
-      paintIcon();
-      if (toggle) {
-        toggle.addEventListener('click', function () {
-          var next = effective() === 'dark' ? 'light' : 'dark';
-          root.setAttribute('data-theme', next);
-          try { localStorage.setItem(KEY, next); } catch (e) {}
-          paintIcon();
-        });
-      }
-      if (window.matchMedia) {
-        var mq = window.matchMedia('(prefers-color-scheme: dark)');
-        var onChange = function () { if (!stored()) paintIcon(); };
-        if (mq.addEventListener) mq.addEventListener('change', onChange);
-        else if (mq.addListener) mq.addListener(onChange);
-      }
-    })();
-
-    /* ============================================================
-       WAITLIST SHEET — same overlay pattern as the mobile menu
-       ============================================================ */
-    (function () {
-      var sheet = document.getElementById('waitlistSheet');
-      if (!sheet) return;
-      var lastFocus = null;
-
-      /* ---- storage gate ---------------------------------------------------
-         Key names are SHARED with assets/site.js — see SF_WL_SIGNED_UP_KEY
-         there. Change one, change both. The ".v1" suffix is the reset lever:
-         bump it to re-show the popup to everyone for a new campaign. */
-      var K_SEEN      = 'sf.waitlist.popup.v1';     // popup shown, OR sheet opened by hand
-      var K_SIGNED    = 'sf.waitlist.signedup.v1';  // WRITTEN BY assets/site.js, confirmed submit only
-      var DELAY_MS    = 10000;   // of *visible* time, not wall clock
-      var RETRY_MS    = 1500;    // re-check cadence while a guard is blocking
-      var IDLE_MS     = 2500;    // required quiet period after the last interaction
-      var MAX_RETRIES = 20;      // ~30s of blocked-ness, then give up for this page load
-
-      // localStorage -> sessionStorage -> memory. Reading window.localStorage can
-      // itself throw (SecurityError when cookies are blocked; old iOS private mode
-      // throws on setItem), so even the probe is wrapped. Total failure degrades to
-      // "at most once per page load" — never to a broken page, and never to a popup
-      // that repeats inside a session.
-      var store = (function () {
-        var mem = {};
-        function probe(kind) {
-          try {
-            var s = window[kind], t = '__sf_probe';
-            s.setItem(t, '1'); s.removeItem(t);
-            return s;
-          } catch (e) { return null; }
-        }
-        var s = probe('localStorage') || probe('sessionStorage');
-        return {
-          get: function (k) { try { return s ? s.getItem(k) : (mem[k] || null); } catch (e) { return mem[k] || null; } },
-          set: function (k, v) { try { if (s) { s.setItem(k, v); return; } } catch (e) {} mem[k] = v; }
-        };
-      })();
-
-      // opts.focus === false -> open WITHOUT putting the caret in the email field.
-      //   Used by the 10s auto-open. Focusing a text input there summons the mobile
-      //   on-screen keyboard with no user gesture behind it and steals the caret from
-      //   whatever the visitor was doing.
-      //   Focus still MOVES — to .sheet-panel, a non-text element, so no keyboard and
-      //   no caret. It has to: aria-modal="true" tells assistive tech the rest of the
-      //   page no longer exists, so leaving focus outside strands a screen-reader user
-      //   in a subtree their AT has just been told to ignore, with no announcement and
-      //   no route in. The panel is tabindex="-1" inside role="dialog" labelled by
-      //   #waitlistTitle, so it announces as the dialog and reads from the top.
-      function setSheet(open, opts) {
-        opts = opts || {};
-        sheet.classList.toggle('open', open);
-        sheet.setAttribute('aria-hidden', open ? 'false' : 'true');
-        document.body.classList.toggle('sheet-open', open);
-        if (open) {
-          autoStop();                              // ANY open retires the timer...
-          store.set(K_SEEN, String(Date.now()));   // ...and stops it returning on a later visit
-          // drop any hero takeover left over from a hover/press preview
-          document.body.classList.remove('mes-mode', 'decor-mode', 'soon-mode');
-          // close the burger menu so the two overlays can never co-exist
-          var menu = document.getElementById('navMenu');
-          var burger = document.getElementById('navBurger');
-          if (menu && menu.classList.contains('open')) {
-            menu.classList.remove('open');
-            if (burger) { burger.classList.remove('open'); burger.setAttribute('aria-expanded', 'false'); }
-            document.body.classList.remove('menu-open');
-          }
-          lastFocus = document.activeElement;
-          var target = opts.focus === false
-            ? sheet.querySelector('.sheet-panel')
-            : document.getElementById('wls-email');
-          // preventScroll matters: .focus() scrolls its target into view by default, and on a
-          // panel taller than the viewport that scrolls the title and close button off the top.
-          // Older browsers ignore the option, so scrollTop is reset AFTER focus either way.
-          if (target) { try { target.focus({ preventScroll: true }); } catch (e) { target.focus(); } }
-          sheet.scrollTop = 0;
-        } else {
-          // never leave focus inside a container we just marked aria-hidden
-          if (document.activeElement && sheet.contains(document.activeElement)) document.activeElement.blur();
-          // body.focus() would reset the AT reading position to the top of the page
-          if (lastFocus && lastFocus.focus && lastFocus !== document.body) lastFocus.focus();
-        }
-      }
-
-      // backdrop click closes: .sheet-panel is a child, so clicks inside it never target .sheet
-      sheet.addEventListener('click', function (e) {
-        if (e.target === sheet || (e.target.closest && e.target.closest('#waitlistClose'))) setSheet(false);
-      });
-
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && sheet.classList.contains('open')) setSheet(false);
-      });
-
-      // focus trap
-      sheet.addEventListener('keydown', function (e) {
-        if (e.key !== 'Tab' || !sheet.classList.contains('open')) return;
-        var f = sheet.querySelectorAll('button, input, a[href]');
-        if (!f.length) return;
-        var first = f[0], last = f[f.length - 1];
-        // On an auto-open, focus sits on .sheet-panel — which is in neither branch
-        // below, so Shift+Tab used to escape the modal into the page behind it.
-        if (Array.prototype.indexOf.call(f, document.activeElement) === -1) {
-          e.preventDefault();
-          (e.shiftKey ? last : first).focus();
-          return;
-        }
-        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-      });
-
-      /* ---- 10-second auto-open --------------------------------------------
-         Once per visitor. Every guard prefers NOT showing over showing at a
-         bad moment. Time is counted in VISIBLE tab time: a timer that ripens
-         in a background tab would greet the visitor with a modal they never
-         triggered, so it pauses on blur and resumes on return. */
-      var autoTimer = null, autoRemaining = DELAY_MS, autoStartedAt = 0;
-      var autoRetries = 0, autoDone = false, lastTouchAt = 0;
-
-      function autoClear() { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } }
-      function autoStop()  { autoDone = true; autoClear(); }
-
-      function autoArm(ms) {
-        autoClear();
-        if (autoDone || document.hidden) return;   // keeps autoRemaining intact for the resume
-        autoRemaining = ms;
-        autoStartedAt = Date.now();
-        autoTimer = setTimeout(autoFire, ms);
-      }
-
-      // Re-evaluated on every attempt, never cached.
-      function autoBlocked() {
-        if (document.hidden) return true;                                    // backgrounded tab
-        if (sheet.classList.contains('open')) return true;                   // already open
-        if (document.body.classList.contains('menu-open')) return true;      // burger menu owns the screen
-        var ae = document.activeElement;
-        if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return true; // mid-typing
-        if (Date.now() - lastTouchAt < IDLE_MS) return true;                 // mid-drag / mid-scroll / on a card
-        return false;
-      }
-
-      function autoFire() {
-        autoTimer = null;
-        if (autoDone) return;
-        if (!autoBlocked()) { setSheet(true, { focus: false }); return; }  // setSheet marks seen + stops the timer
-        // Blocked: wait for a lull rather than cancelling outright, so the most
-        // engaged visitors aren't the only ones who never see the waitlist.
-        if (++autoRetries > MAX_RETRIES) { autoStop(); return; }  // never shown -> storage stays clean, next visit retries
-        autoArm(RETRY_MS);
-      }
-
-      document.addEventListener('visibilitychange', function () {
-        if (autoDone) return;
-        if (document.hidden) {
-          if (autoTimer) { autoRemaining = Math.max(0, autoRemaining - (Date.now() - autoStartedAt)); autoClear(); }
-        } else {
-          autoArm(Math.max(autoRemaining, 800));   // grace: never fire the instant they come back
-        }
-      });
-
-      if (!document.body.classList.contains('home') || store.get(K_SEEN) || store.get(K_SIGNED)) {
-        // Not eligible (returning visitor, already signed up, or not the homepage).
-        // autoDone must be latched HERE, not just left un-armed: the visibilitychange
-        // handler above re-arms the timer on its own, so without this a returning
-        // visitor who tabs away and comes back gets the popup again, every time.
-        autoDone = true;
-      } else {
-        var noteTouch = function () { lastTouchAt = Date.now(); };
-        var evts = ['pointerdown', 'wheel', 'touchmove', 'keydown'];
-        for (var i = 0; i < evts.length; i++) {
-          document.addEventListener(evts[i], noteTouch, { passive: true, capture: true });
-        }
-        window.addEventListener('scroll', noteTouch, { passive: true });
-        autoArm(DELAY_MS);
-      }
-
-      window.sfOpenWaitlist = function () { setSheet(true); };
-    })();
-
-    /* ============================================================
-       CAROUSEL — drag + momentum
-       ============================================================ */
-    (function () {
-      var carousel = document.getElementById('carousel');
-      if (!carousel) return;
-      var track = carousel.querySelector('.track');
-      var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      var hovering = false, moved = 0, isDown = false;
-      var dragStartX = 0, dragFrom = 0, dragOffset = 0, dragVel = 0, dragLastX = 0, dragLastT = 0;
-      var pressTimer = null, longActive = false, suppressClick = false, pressedCard = null, downCard = null, downSoon = null;
-      function setMode(app) {
-        document.body.classList.toggle('mes-mode', app === 'mes');
-        document.body.classList.toggle('decor-mode', app === 'decor');
-        document.body.classList.toggle('soon-mode', app === 'soon');
-      }
-      function clearMode() {
-        document.body.classList.remove('mes-mode', 'decor-mode', 'soon-mode');
-        var ps = carousel.querySelectorAll('.card.pressed');
-        for (var i = 0; i < ps.length; i++) ps[i].classList.remove('pressed');
-        pressedCard = null;
-      }
-      carousel.addEventListener('pointerdown', function (e) {
-        isDown = true; moved = 0; suppressClick = false;
-        // resolve the card BEFORE setPointerCapture — once captured, the browser retargets every
-        // subsequent event for this pointer (including the click that follows) to the carousel
-        // itself, so e.target.closest('.card') in the click handler would always come back empty.
-        downCard = e.target.closest && e.target.closest('.card[data-href]');
-        downSoon = e.target.closest && e.target.closest('.card[data-app="soon"]');   // same pre-capture reason as downCard
-        dragStartX = e.clientX; dragOffset = dragFrom = anim ? currentX() : 0;
-        dragVel = 0; dragLastX = e.clientX; dragLastT = performance.now();
-        if (anim) {                                   // hand the strip to the finger
-          try { anim.pause(); } catch (err) {}
-          carousel.classList.add('dragging');
-          try { carousel.setPointerCapture(e.pointerId); } catch (err) {}
-        }
-        // touch press-and-hold -> preview this card's hero takeover (mobile has no hover)
-        if (anim && e.pointerType !== 'mouse') {
-          var held = e.target.closest && e.target.closest('[data-app]');
-          if (held) {
-            clearTimeout(pressTimer);
-            pressTimer = setTimeout(function () {
-              if (!isDown || moved > 10) return;
-              longActive = true; suppressClick = true; pressedCard = held;
-              held.classList.add('pressed');
-              setMode(held.getAttribute('data-app'));
-              if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) {} }
-            }, 300);
-          }
-        }
-      });
-      carousel.addEventListener('pointermove', function (e) {
-        if (e.pointerType === 'mouse' && !isDown) { hovering = true; kick(); }
-        if (!isDown) return;
-        var dx = e.clientX - dragStartX;
-        moved = Math.max(moved, Math.abs(dx));
-        if (moved > 10 && pressTimer) { clearTimeout(pressTimer); pressTimer = null; } // a drag cancels the hold
-        if (longActive) return;                       // previewing — keep the held card still
-        if (!anim) return;                            // reduce-motion: native scroll handles it
-        dragOffset = dragFrom + dx;                   // follow the finger — left or right, 1:1
-        showAt(dragOffset);                           // drive the paused compositor animation to that position
-        var t = performance.now(), dt = t - dragLastT;
-        if (dt > 0) dragVel = (e.clientX - dragLastX) / dt;   // px/ms, for release momentum
-        dragLastX = e.clientX; dragLastT = t;
-      });
-      function endDrag() {
-        if (!isDown) return;
-        isDown = false;
-        clearTimeout(pressTimer); pressTimer = null;
-        if (longActive) { longActive = false; clearMode(); } // end the preview, revert the hero
-        if (!anim) return;
-        carousel.classList.remove('dragging');
-        var relRate = -dragVel * 1000 / PX_PER_S;     // continue in the flung direction...
-        relRate = Math.max(-9, Math.min(9, relRate));
-        if (Math.abs(relRate) > 1.3) { rate = relRate; boost = relRate - 1; } // ...then ease back to auto
-        resumeFrom(dragOffset);
-        kick();
-      }
-      carousel.addEventListener('pointerup', endDrag);
-      carousel.addEventListener('pointercancel', endDrag);
-      carousel.addEventListener('contextmenu', function (e) { e.preventDefault(); }); // no long-press menu on touch
-      carousel.addEventListener('click', function (e) {
-        if (suppressClick) { suppressClick = false; e.preventDefault(); e.stopPropagation(); return; } // ended a press-preview
-        if (moved > 8) { e.preventDefault(); e.stopPropagation(); return; } // a drag, not a tap
-        var card = downCard;                        // captured pre-pointerCapture; e.target is unreliable here
-        if (!card) {                                // no store link — but a coming-soon card opens the waitlist
-          if (downSoon && window.sfOpenWaitlist) { e.preventDefault(); e.stopPropagation(); window.sfOpenWaitlist(); }
-          return;
-        }
-        e.preventDefault();                          // take over nav for the whole card AND the badge
-        window.open(card.getAttribute('data-href'), '_blank', 'noopener,noreferrer'); // NEW TAB ONLY
-      }, true);
-
-      if (reduceMotion || !track) return; // static padded carousel when motion is reduced
-
-      // ---- seamless auto-scroll marquee (right -> left); pauses on hover/drag ----
-      carousel.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { hovering = true; kick(); } });
-      carousel.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { hovering = false; kick(); } });
-
-      // ---- hovering a card takes over the hero on desktop; press-and-hold does it on touch ----
-      if (window.matchMedia && window.matchMedia('(hover: hover)').matches) {
-        carousel.addEventListener('mouseover', function (e) {
-          var card = e.target.closest && e.target.closest('[data-app]');
-          if (card) setMode(card.getAttribute('data-app'));
-        });
-        carousel.addEventListener('mouseout', function (e) {
-          var to = e.relatedTarget;
-          if (!to || !to.closest || !to.closest('[data-app]')) clearMode();
-        });
-      }
-      // ============================================================
-      //  COMPOSITOR-DRIVEN MARQUEE — the strip moves via a Web Animations API
-      //  transform that runs on the GPU/compositor thread, fully independent of the
-      //  main thread. However busy the WebGL background or JS get, it cannot stutter.
-      // ============================================================
-      var gap = parseFloat(getComputedStyle(track).columnGap) || 20;
-      var PX_PER_S = 136;         // base auto-scroll speed (2x)
-      var loopWidth = 0, anim = null, durMs = 0;
-      function build() {
-        var clones = track.querySelectorAll('[data-clone]');
-        for (var k = 0; k < clones.length; k++) track.removeChild(clones[k]);
-        loopWidth = track.scrollWidth + gap;           // one full set + the joining gap = one loop period
-        var originals = Array.prototype.slice.call(track.children);
-        // Clone whole sets until the strip covers the viewport plus a full period. One set of 4
-        // cards is narrower than a wide screen, so a single clone leaves a blank gap before the
-        // loop repeats ("cards appear later"); enough copies make the repeat seamless at any width.
-        var need = carousel.clientWidth + loopWidth * 2;
-        var total = loopWidth;
-        while (total < need) {
-          for (var j = 0; j < originals.length; j++) {
-            var c = originals[j].cloneNode(true);
-            c.classList.remove('pressed');             // never inherit a transient press state
-            c.setAttribute('data-clone', '1');
-            c.setAttribute('aria-hidden', 'true');
-            var links = c.querySelectorAll('a');
-            for (var m = 0; m < links.length; m++) links[m].setAttribute('tabindex', '-1');
-            track.appendChild(c);
-          }
-          total += loopWidth;
-        }
-      }
-      function startAnim() {
-        var prevRate = anim ? anim.playbackRate : 1;
-        if (anim) { anim.cancel(); anim = null; }
-        if (!loopWidth || !track.animate) return;
-        durMs = (loopWidth / PX_PER_S) * 1000;
-        anim = track.animate(
-          [{ transform: 'translate3d(0,0,0)' }, { transform: 'translate3d(' + (-loopWidth) + 'px,0,0)' }],
-          { duration: durMs, iterations: Infinity, easing: 'linear' }
-        );
-        try { anim.playbackRate = prevRate; } catch (e) {}
-      }
-      function currentX() {                            // the strip's live translateX, even mid-animation
-        var tr = getComputedStyle(track).transform;
-        if (!tr || tr === 'none') return 0;
-        try { return new DOMMatrix(tr).m41; }
-        catch (e) { var a = (tr.match(/\(([^)]+)\)/) || [0, ''])[1].split(','); return parseFloat(a[a.length === 6 ? 4 : 12]) || 0; }
-      }
-      function showAt(X) {                              // drive the (paused) animation to translateX = X
-        if (!anim || !loopWidth || !durMs) return;     // (inline transform can't be used: a paused
-        var frac = ((((-X) % loopWidth) + loopWidth) % loopWidth) / loopWidth;  // animation still wins the cascade)
-        try { anim.currentTime = frac * durMs; } catch (e) {}
-      }
-      function resumeFrom(X) {                          // hand the dragged position back to the compositor loop
-        if (!anim) return;
-        showAt(X);
-        try { anim.playbackRate = rate; anim.play(); } catch (e) {}
-      }
-      carousel.classList.add('marquee');
-      build();
-      startAnim();
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { build(); startAnim(); });
-      var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { build(); startAnim(); }, 200); });
-
-      // ---- vertical scroll nudges playback rate (faster down / reverse up); hover eases to a stop ----
-      var boost = 0, rate = 1, ticking = false;
-      window.addEventListener('wheel', function (e) {
-        boost += e.deltaY * 0.024;
-        if (boost > 12) boost = 12; else if (boost < -12) boost = -12;
-        kick();
-      }, { passive: true });
-      function tick() {
-        boost *= 0.90; if (Math.abs(boost) < 0.004) boost = 0;
-        var target = hovering ? 0 : (1 + boost);
-        rate += (target - rate) * 0.16;
-        if (target === 0 && rate < 0.02 && rate > -0.02) rate = 0;     // settle to a full stop on hover
-        if (anim) {
-          try {
-            anim.playbackRate = rate;
-            if (rate < 0 && durMs && anim.currentTime != null && anim.currentTime < durMs) {
-              anim.currentTime += durMs;                                 // keep room so reverse never sticks at the start
-            }
-          } catch (e) {}
-        }
-        if (boost === 0 && Math.abs(rate - target) < 0.004) {           // settled — stop ticking (zero idle cost)
-          rate = target; if (anim) { try { anim.playbackRate = rate; } catch (e) {} } ticking = false; return;
-        }
-        requestAnimationFrame(tick);
-      }
-      function kick() { if (!ticking) { ticking = true; requestAnimationFrame(tick); } }
-      document.addEventListener('visibilitychange', function () { if (!document.hidden) kick(); });
-    })();
-
-    /* ============================================================
-       BACKGROUND — animated molten red fading to near-black at the
-       bottom half. Ambient flow only (no cursor interaction).
-       ============================================================ */
-    (function () {
-      var canvas = document.getElementById('bg');
-      if (!canvas) return;
-      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      var gl = null;
-      try { gl = canvas.getContext('webgl', { alpha: false, antialias: false, premultipliedAlpha: false }); } catch (e) {}
-      if (!gl) return; // CSS red->black gradient fallback on body.home
-
-      var SCALE = 0.7;
-      var VS = 'attribute vec2 p; varying vec2 uv; void main(){ uv = p*0.5+0.5; gl_Position = vec4(p,0.0,1.0); }';
-      var FS = [
-        'precision highp float;',
-        'varying vec2 uv;',
-        'uniform vec2 res; uniform float time; uniform float blue; uniform float warm; uniform float purple;',
-        'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453123); }',
-        'float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); float a=hash(i),b=hash(i+vec2(1.,0.)),c=hash(i+vec2(0.,1.)),d=hash(i+vec2(1.,1.)); vec2 u=f*f*(3.-2.*f); return mix(mix(a,b,u.x),mix(c,d,u.x),u.y); }',
-        'float fbm(vec2 p){ float v=0.,a=.5; for(int i=0;i<3;i++){ v+=a*vnoise(p); p*=2.0; a*=.5; } return v; }',
-        'void main(){',
-        '  float aspect = res.x/res.y;',
-        '  vec2 p = vec2(uv.x*aspect, uv.y);',
-        '  float t = time*0.05;',
-        '  vec2 w = vec2(fbm(p*1.3 + vec2(0.0, t)), fbm(p*1.3 + vec2(3.3, -t)));',
-        '  float n = fbm(p*1.9 + w*1.4 + vec2(t*0.5, -t*0.3));',
-        '  vec3 cDark = mix(vec3(0.40, 0.0, 0.05), vec3(0.02, 0.05, 0.30), blue);',
-        '  vec3 cMid  = mix(vec3(0.86, 0.05, 0.13), vec3(0.05, 0.42, 0.98), blue);',
-        '  vec3 cHot  = mix(vec3(1.0, 0.27, 0.15), vec3(0.40, 0.74, 1.0), blue);',
-        '  cDark = mix(cDark, vec3(0.34, 0.12, 0.02), warm);',
-        '  cMid  = mix(cMid,  vec3(0.93, 0.45, 0.10), warm);',
-        '  cHot  = mix(cHot,  vec3(1.0, 0.80, 0.34), warm);',
-        '  cDark = mix(cDark, vec3(0.05, 0.02, 0.20), purple);',
-        '  cMid  = mix(cMid,  vec3(0.24, 0.08, 0.66), purple);',
-        '  cHot  = mix(cHot,  vec3(0.52, 0.34, 0.95), purple);',
-        '  vec3 col = mix(cDark, cMid, smoothstep(0.12, 0.55, n));',
-        '  col = mix(col, cHot, smoothstep(0.5, 0.95, n));',
-        '  float darken = smoothstep(0.08, 0.60, uv.y);',
-        '  col *= mix(0.04, 1.0, darken);',
-        '  gl_FragColor = vec4(col, 1.0);',
-        '}'
-      ].join('\n');
-
-      function sh(t, s) { var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) { console.warn('bg', gl.getShaderInfoLog(o)); return null; } return o; }
-      var vs = sh(gl.VERTEX_SHADER, VS), fs = sh(gl.FRAGMENT_SHADER, FS);
-      if (!vs || !fs) return;
-      var prog = gl.createProgram(); gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn('bg link', gl.getProgramInfoLog(prog)); return; }
-      gl.useProgram(prog);
-      var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
-      var ploc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(ploc); gl.vertexAttribPointer(ploc, 2, gl.FLOAT, false, 0, 0);
-      var U = {}; ['res', 'time', 'blue', 'warm', 'purple'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
-
-      function resize() {
-        canvas.width = Math.max(1, Math.round(window.innerWidth * SCALE));
-        canvas.height = Math.max(1, Math.round(window.innerHeight * SCALE));
-        gl.viewport(0, 0, canvas.width, canvas.height);
-      }
-      resize();
-      var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(resize, 150); });
-
-      var t0 = performance.now();
-      var mesBlue = 0, decorWarm = 0, soonPurple = 0;
-      function frame() {
-        if (!document.hidden) {
-          var time = (performance.now() - t0) / 1000;
-          mesBlue += ((document.body.classList.contains('mes-mode') ? 1 : 0) - mesBlue) * 0.05;
-          decorWarm += ((document.body.classList.contains('decor-mode') ? 1 : 0) - decorWarm) * 0.05;
-          soonPurple += ((document.body.classList.contains('soon-mode') ? 1 : 0) - soonPurple) * 0.05;
-          gl.useProgram(prog);
-          gl.uniform2f(U.res, canvas.width, canvas.height);
-          gl.uniform1f(U.time, reduce ? 0.0 : time);
-          gl.uniform1f(U.blue, mesBlue);
-          gl.uniform1f(U.warm, decorWarm);
-          gl.uniform1f(U.purple, soonPurple);
-          gl.drawArrays(gl.TRIANGLES, 0, 6);
-        }
-        if (!reduce) requestAnimationFrame(frame);
-      }
-      requestAnimationFrame(frame);
-    })();
-
-    /* ============================================================
-       WORDMARK — WebGL liquid distortion, white & transparent
-       (sits over the red field; chromatic aberration on cursor sweep)
-       ============================================================ */
-    (function () {
-      var canvas = document.getElementById('wm');
-      if (!canvas) return;
-      var WORD = 'SanFlorence';
-      var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      var DPR = Math.min(window.devicePixelRatio || 1, 2);
-
-      var tex = document.createElement('canvas');
-      var tx = tex.getContext('2d');
-      var cssW = 0, cssH = 0, fontPx = 0;
-
-      function buildText() {
-        cssW = canvas.clientWidth || window.innerWidth;
-        tx.setTransform(1, 0, 0, 1, 0, 0);
-        tx.font = '700 100px Outfit, sans-serif';
-        var w100 = tx.measureText(WORD).width || cssW * 0.5;
-        fontPx = (cssW / w100) * 100;                          // fill the content width (aligned to padding)
-        cssH = Math.round(fontPx * 1.04);
-        var maxH = Math.min(window.innerHeight * 0.34, 360);    // cap height so it never crowds the cards
-        if (cssH > maxH) { cssH = Math.round(maxH); fontPx = cssH / 1.04; }
-        cssH = Math.max(40, cssH);
-        tex.width = Math.round(cssW * DPR);
-        tex.height = Math.round(cssH * DPR);
-        tx.setTransform(DPR, 0, 0, DPR, 0, 0);
-        tx.clearRect(0, 0, cssW, cssH);
-        tx.font = '700 ' + fontPx + 'px Outfit, sans-serif';
-        tx.textAlign = 'left';
-        tx.textBaseline = 'middle';
-        tx.fillStyle = '#fff';
-        tx.fillText(WORD, 0, cssH / 2 + fontPx * 0.04);
-        canvas.style.height = cssH + 'px';
-        canvas.width = Math.round(cssW * DPR);
-        canvas.height = Math.round(cssH * DPR);
-      }
-
-      function fallback2D() {
-        var c2 = canvas.getContext('2d');
-        function draw() {
-          buildText();
-          c2.setTransform(1, 0, 0, 1, 0, 0);
-          c2.clearRect(0, 0, canvas.width, canvas.height);
-          c2.setTransform(DPR, 0, 0, DPR, 0, 0);
-          c2.font = '700 ' + fontPx + 'px Outfit, sans-serif';
-          c2.textAlign = 'left';
-          c2.textBaseline = 'middle';
-          c2.fillStyle = '#fff';
-          c2.fillText(WORD, 0, cssH / 2 + fontPx * 0.04);
-        }
-        if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw, draw); else draw();
-        var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(draw, 150); });
-      }
-
-      var gl = null;
-      try { gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true }) || canvas.getContext('experimental-webgl'); } catch (e) {}
-      if (!gl || reduceMotion) { fallback2D(); return; }
-
-      var VS = 'attribute vec2 p; varying vec2 uv; void main(){ uv = p*0.5+0.5; gl_Position = vec4(p,0.0,1.0); }';
-      var FS = [
-        'precision highp float;',
-        'varying vec2 uv;',
-        'uniform sampler2D tex;',
-        'uniform vec2 res; uniform float time; uniform vec2 mouse; uniform float act; uniform float vel;',
-        'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453123); }',
-        'float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); float a=hash(i),b=hash(i+vec2(1.,0.)),c=hash(i+vec2(0.,1.)),d=hash(i+vec2(1.,1.)); vec2 u=f*f*(3.-2.*f); return mix(mix(a,b,u.x),mix(c,d,u.x),u.y); }',
-        'float fbm(vec2 p){ float v=0.,a=.5; for(int i=0;i<4;i++){ v+=a*vnoise(p); p*=2.0; a*=.5; } return v; }',
-        'void main(){',
-        '  float aspect = res.x / res.y;',
-        '  vec2 auv = vec2(uv.x*aspect, uv.y); vec2 am = vec2(mouse.x*aspect, mouse.y);',
-        '  float d = distance(auv, am);',
-        '  float infl = smoothstep(0.95, 0.0, d);',
-        '  float t = time;',
-        '  vec2 q = vec2(fbm(uv*3.2 + vec2(0.0, t*0.4)), fbm(uv*3.2 + vec2(4.7, t*0.34)));',
-        '  vec2 warp = (q - 0.5);',
-        '  float amp = (0.016 + 0.060*vel) * (0.18 + 0.82*infl) * act;',
-        '  float ripple = sin(d*40.0 - t*8.0) * infl * (0.014 + 0.035*vel) * act;',
-        '  vec2 dir = normalize(uv - mouse + 1e-4);',
-        '  vec2 disp = warp*amp + dir*ripple;',
-        '  float ca = (0.005 + 0.016*vel) * (0.20 + 0.80*infl) * act + length(disp)*0.30;',
-        '  vec2 off = dir*ca;',
-        '  float cr = texture2D(tex, uv + disp + off).a;',
-        '  float cg = texture2D(tex, uv + disp).a;',
-        '  float cb = texture2D(tex, uv + disp - off).a;',
-        '  float a = max(cr, max(cg, cb));',
-        '  gl_FragColor = vec4(cr, cg, cb, a);',  // premultiplied white text + chroma
-        '}'
-      ].join('\n');
-
-      function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn('wm', gl.getShaderInfoLog(s)); return null; } return s; }
-      var vs = sh(gl.VERTEX_SHADER, VS), fs = sh(gl.FRAGMENT_SHADER, FS);
-      if (!vs || !fs) { fallback2D(); return; }
-      var prog = gl.createProgram(); gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn('wm link', gl.getProgramInfoLog(prog)); fallback2D(); return; }
-      gl.useProgram(prog);
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-
-      var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
-      var ploc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(ploc); gl.vertexAttribPointer(ploc, 2, gl.FLOAT, false, 0, 0);
-      var U = {}; ['tex', 'res', 'time', 'mouse', 'act', 'vel'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
-
-      var glTex = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D, glTex);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      function uploadTexture() { gl.bindTexture(gl.TEXTURE_2D, glTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tex); }
-      function resize() { buildText(); gl.viewport(0, 0, canvas.width, canvas.height); uploadTexture(); }
-
-      function start() {
-        resize();
-        var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(resize, 150); });
-        var mxx = 0.5, myy = 0.5, tgtAct = 0, act = 0, tgtVel = 0, vel = 0;
-        var lastCX = 0, lastCY = 0, lastT = 0, t0 = performance.now();
-        window.addEventListener('mousemove', function (e) {
-          var r = canvas.getBoundingClientRect();
-          mxx = (e.clientX - r.left) / r.width;
-          myy = (e.clientY - r.top) / r.height;
-          var near = e.clientX >= r.left - 140 && e.clientX <= r.right + 140 && e.clientY >= r.top - 240 && e.clientY <= r.bottom + 160;
-          tgtAct = near ? 1 : 0;
-          var nt = performance.now();
-          if (lastT) { var dt = nt - lastT; if (dt > 0) { var sp = Math.sqrt((e.clientX - lastCX) * (e.clientX - lastCX) + (e.clientY - lastCY) * (e.clientY - lastCY)) / dt; var nv = Math.min(sp / 1.6, 1); if (nv > tgtVel) tgtVel = nv; } }
-          lastCX = e.clientX; lastCY = e.clientY; lastT = nt;
-          kick();
-        }, { passive: true });
-        document.addEventListener('mouseleave', function () { tgtAct = 0; tgtVel = 0; });
-        window.addEventListener('blur', function () { tgtAct = 0; tgtVel = 0; });
-        var running = false;
-        function frame() {
-          act += (tgtAct - act) * 0.14;
-          vel += (tgtVel - vel) * 0.14;
-          tgtVel *= 0.90;
-          if (!document.hidden) {
-            var time = (performance.now() - t0) / 1000;
-            gl.useProgram(prog);
-            gl.clearColor(0, 0, 0, 0);
-            gl.clear(gl.COLOR_BUFFER_BIT);
-            gl.uniform2f(U.res, canvas.width, canvas.height);
-            gl.uniform1f(U.time, time);
-            gl.uniform2f(U.mouse, mxx, 1.0 - myy);
-            gl.uniform1f(U.act, act);
-            gl.uniform1f(U.vel, vel);
-            gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, glTex); gl.uniform1i(U.tex, 0);
-            gl.drawArrays(gl.TRIANGLES, 0, 6);
-          }
-          // sleep once settled & idle so the carousel gets the full frame budget; mousemove wakes it
-          if (document.hidden || (tgtAct < 0.001 && act < 0.003)) { running = false; return; }
-          requestAnimationFrame(frame);
-        }
-        function kick() { if (!running && !document.hidden) { running = true; requestAnimationFrame(frame); } }
-        document.addEventListener('visibilitychange', function () { if (!document.hidden) kick(); });
-        kick();
-      }
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(start, start); else start();
-    })();
-
-    /* ============================================================
-       HERO TEXT — same liquid + chromatic distortion as the wordmark,
-       overlaid on "Apps" and the tagline (tagline also types in).
-       Desktop only; DOM text stays for mobile / no-JS / reduced motion.
-       ============================================================ */
-    (function () {
-      var DPR = Math.min(window.devicePixelRatio || 1, 2);
-      var VS = 'attribute vec2 p; varying vec2 uv; void main(){ uv=p*0.5+0.5; gl_Position=vec4(p,0.0,1.0); }';
-      var FS = [
-        'precision highp float;',
-        'varying vec2 uv;',
-        'uniform sampler2D tex;',
-        'uniform vec2 res; uniform float time; uniform vec2 mouse; uniform float act; uniform float vel;',
-        'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453123); }',
-        'float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); float a=hash(i),b=hash(i+vec2(1.,0.)),c=hash(i+vec2(0.,1.)),d=hash(i+vec2(1.,1.)); vec2 u=f*f*(3.-2.*f); return mix(mix(a,b,u.x),mix(c,d,u.x),u.y); }',
-        'float fbm(vec2 p){ float v=0.,a=.5; for(int i=0;i<4;i++){ v+=a*vnoise(p); p*=2.0; a*=.5; } return v; }',
-        'void main(){',
-        '  float aspect = res.x / res.y;',
-        '  vec2 auv = vec2(uv.x*aspect, uv.y); vec2 am = vec2(mouse.x*aspect, mouse.y);',
-        '  float d = distance(auv, am);',
-        '  float infl = smoothstep(1.2, 0.0, d);',
-        '  float t = time;',
-        '  vec2 q = vec2(fbm(uv*3.2 + vec2(0.0, t*0.4)), fbm(uv*3.2 + vec2(4.7, t*0.34)));',
-        '  vec2 warp = (q - 0.5);',
-        '  float amp = (0.016 + 0.060*vel) * (0.18 + 0.82*infl) * act;',
-        '  float ripple = sin(d*40.0 - t*8.0) * infl * (0.014 + 0.035*vel) * act;',
-        '  vec2 dir = normalize(uv - mouse + 1e-4);',
-        '  vec2 disp = warp*amp + dir*ripple;',
-        '  float ca = (0.005 + 0.016*vel) * (0.20 + 0.80*infl) * act + length(disp)*0.30;',
-        '  vec2 off = dir*ca;',
-        '  float cr = texture2D(tex, uv + disp + off).a;',
-        '  float cg = texture2D(tex, uv + disp).a;',
-        '  float cb = texture2D(tex, uv + disp - off).a;',
-        '  float a = max(cr, max(cg, cb));',
-        '  gl_FragColor = vec4(cr, cg, cb, a);',
-        '}'
-      ].join('\n');
-
-      function makeLiquid(el, opts) {
-        opts = opts || {};
-        if (!el) return;
-        var fullText = el.textContent;
-        var cv = document.createElement('canvas');
-        var gl = null;
-        try { gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true }) || cv.getContext('experimental-webgl'); } catch (e) {}
-        if (!gl) return;
-        function sh(tp, src) { var o = gl.createShader(tp); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) { console.warn('hero', gl.getShaderInfoLog(o)); return null; } return o; }
-        var vs = sh(gl.VERTEX_SHADER, VS), fs = sh(gl.FRAGMENT_SHADER, FS);
-        if (!vs || !fs) return;
-        var prog = gl.createProgram(); gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
-        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
-
-        cv.setAttribute('aria-hidden', 'true');
-        cv.style.position = 'absolute';
-        cv.style.pointerEvents = 'none';
-        el.style.position = 'relative';
-        el.appendChild(cv);
-
-        var tex = document.createElement('canvas'), tctx = tex.getContext('2d');
-        gl.useProgram(prog); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-        var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
-        var ploc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(ploc); gl.vertexAttribPointer(ploc, 2, gl.FLOAT, false, 0, 0);
-        var U = {}; ['tex', 'res', 'time', 'mouse', 'act', 'vel'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
-        var glTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, glTex);
-        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-
-        var W = 2, H = 2, padPx = 10, fontPx = 16, active = false;
-        var typed = opts.typewriter ? 0 : fullText.length;
-        var caretOn = false;
-        var mx = 0.5, my = 0.5, tgtAct = 0, eAct = 0, tgtVel = 0, eVel = 0, lastCX = 0, lastCY = 0, lastT = 0, t0 = performance.now();
-
-        function paint() {
-          if (!active) return;
-          gl.useProgram(prog);
-          gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-          gl.uniform2f(U.res, cv.width, cv.height);
-          gl.uniform1f(U.time, (performance.now() - t0) / 1000);
-          gl.uniform2f(U.mouse, mx, 1.0 - my);
-          gl.uniform1f(U.act, eAct); gl.uniform1f(U.vel, eVel);
-          gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, glTex); gl.uniform1i(U.tex, 0);
-          gl.drawArrays(gl.TRIANGLES, 0, 6);
-        }
-        function drawTex() {
-          if (!active) return;
-          var cs = getComputedStyle(el);
-          tctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-          tctx.clearRect(0, 0, W, H);
-          tctx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + fontPx + 'px ' + cs.fontFamily;
-          tctx.textBaseline = 'middle'; tctx.textAlign = 'left'; tctx.fillStyle = '#fff';
-          var s = fullText.slice(0, typed);
-          tctx.fillText(s, padPx, H / 2);
-          if (caretOn) { var w = tctx.measureText(s).width; tctx.fillRect(padPx + w + 2, H / 2 - fontPx * 0.42, Math.max(1.5, fontPx * 0.05), fontPx * 0.84); }
-          gl.bindTexture(gl.TEXTURE_2D, glTex);
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tex);
-          paint();
-        }
-        function relayout() {
-          var desktop = window.matchMedia('(min-width: 1024px)').matches;
-          if (!desktop) { active = false; cv.style.display = 'none'; el.style.color = ''; return; }
-          active = true; cv.style.display = 'block'; el.style.color = 'transparent';
-          var cs = getComputedStyle(el);
-          fontPx = parseFloat(cs.fontSize) || 16;
-          padPx = Math.max(10, Math.round(fontPx * 0.42));
-          var box = el.getBoundingClientRect();
-          W = Math.max(2, Math.ceil(box.width) + padPx * 2);
-          H = Math.max(2, Math.ceil(box.height) + padPx * 2);
-          cv.style.left = (-padPx) + 'px'; cv.style.top = (-padPx) + 'px'; cv.style.width = W + 'px'; cv.style.height = H + 'px';
-          tex.width = Math.round(W * DPR); tex.height = Math.round(H * DPR);
-          cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-          gl.viewport(0, 0, cv.width, cv.height);
-          drawTex();
-        }
-
-        window.addEventListener('mousemove', function (e) {
-          if (!active) return;
-          var r = cv.getBoundingClientRect();
-          mx = (e.clientX - r.left) / r.width; my = (e.clientY - r.top) / r.height;
-          var near = e.clientX >= r.left - 50 && e.clientX <= r.right + 50 && e.clientY >= r.top - 50 && e.clientY <= r.bottom + 50;
-          tgtAct = near ? 1 : 0;
-          kick();
-          var nt = performance.now();
-          if (lastT) { var dt = nt - lastT; if (dt > 0) { var sp = Math.sqrt((e.clientX - lastCX) * (e.clientX - lastCX) + (e.clientY - lastCY) * (e.clientY - lastCY)) / dt; var nv = Math.min(sp / 1.6, 1); if (nv > tgtVel) tgtVel = nv; } }
-          lastCX = e.clientX; lastCY = e.clientY; lastT = nt;
-        }, { passive: true });
-        document.addEventListener('mouseleave', function () { tgtAct = 0; tgtVel = 0; });
-
-        var running = false;
-        function frame() {
-          if (active && !document.hidden) { eAct += (tgtAct - eAct) * 0.14; eVel += (tgtVel - eVel) * 0.14; tgtVel *= 0.9; paint(); }
-          // sleep when idle & settled so it never competes with the carousel; mousemove/typing wakes it
-          if (!active || document.hidden || (tgtAct < 0.001 && eAct < 0.003)) { running = false; return; }
-          requestAnimationFrame(frame);
-        }
-        function kick() { if (!running && active && !document.hidden) { running = true; requestAnimationFrame(frame); } }
-        document.addEventListener('visibilitychange', function () { if (!document.hidden) kick(); });
-        function begin() {
-          relayout();
-          var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { relayout(); kick(); }, 150); });
-          kick();
-          if (opts.typewriter && active) {
-            drawTex(); paint();
-            (function tick() {
-              if (!active) { typed = fullText.length; drawTex(); paint(); return; }
-              typed++; drawTex(); paint();
-              if (typed >= fullText.length) { return; }
-              var jt = fullText[typed - 1], dl = 36 + Math.random() * 26;
-              if (jt === ' ') dl += 22; else if (jt === ',') dl += 180; else if (jt === '.') dl += 260;
-              setTimeout(tick, dl);
-            })();
-          }
-        }
-        if (document.fonts && document.fonts.ready) document.fonts.ready.then(begin); else begin();
-      }
-
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; // plain DOM text
-      makeLiquid(document.querySelector('.hero-title'), {});
-      var hl = document.querySelector('.hl-text');
-      if (hl) makeLiquid(hl, { typewriter: true });
-    })();
-
-    /* HERO TITLE SWAPS — size "Mes iMessage App" and "Redesign Anything" to the SAME one-line size */
-    (function () {
-      var hero = document.querySelector('.hero');
-      var els = [].slice.call(document.querySelectorAll('.hero-swap, .hero-swap-decor, .hero-swap-soon'));
-      if (!hero || !els.length) return;
-      function fitWidth(el, avail) { el.style.fontSize = '100px'; var w = el.scrollWidth || 1; return 100 * (avail / w) * 0.96; }
-      function fit() {
-        var cs = getComputedStyle(hero);
-        var avail = hero.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-        var size = 92;
-        els.forEach(function (el) { size = Math.min(size, fitWidth(el, avail)); });
-        size = Math.max(16, size) + 'px';
-        els.forEach(function (el) { el.style.fontSize = size; });
-      }
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); else fit();
-      var rt2; window.addEventListener('resize', function () { clearTimeout(rt2); rt2 = setTimeout(fit, 150); });
-    })();
-  </script>
-  <script src="assets/site.js"></script>
+  <div class="rooms">
+    <article class="room on-night reveal" id="tunnel" style="--light:#9A6BFF;--room:#130C1A" data-room>
+      <div class="room__glow" aria-hidden="true"></div>
+      <div class="room__label">
+        <img class="app-icon" src="assets/icons/tunnel.webp" alt="" width="60" height="60" decoding="async">
+        <p class="room__kicker">Couples app · iPhone</p>
+        <h3 class="room__name"><a href="/tunnel">Tunnel</a></h3>
+        <p class="room__tagline">One glowing tunnel between you and your person.</p>
+        <p class="body room__blurb">Send a hug, play games for couples and stay close with widgets for two.</p>
+        <div class="room__actions">
+          <a class="badge" href="https://apps.apple.com/us/app/id6761229621" target="_blank" rel="noopener" aria-label="Download Tunnel on the App Store"><img src="assets/badge-appstore.svg" alt="" width="144" height="48" decoding="async" loading="lazy"></a>
+          <a class="link-arrow" href="/tunnel" aria-label="More about Tunnel"><span>See the app</span><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/></svg></a>
+        </div>
+      </div>
+      <div class="room__wall strip" data-wall><span class="poster" style="--c:#7B5BD6"><img src="assets/shots/tunnel-1.webp" srcset="assets/shots/sm/tunnel-1.webp 300w, assets/shots/tunnel-1.webp 520w" sizes="(max-width: 900px) 58vw, 210px" alt="Tunnel screenshot: One tunnel. Two phones, far apart, joined by one tunnel." width="520" height="1130" decoding="async" loading="lazy"></span><span class="poster" style="--c:#3FA79B"><img src="assets/shots/tunnel-2.webp" srcset="assets/shots/sm/tunnel-2.webp 300w, assets/shots/tunnel-2.webp 520w" sizes="(max-width: 900px) 58vw, 210px" alt="Tunnel screenshot: For couples. Hugs and kisses wait in bubbles until you are ready." width="520" height="1130" decoding="async" loading="lazy"></span><span class="poster" style="--c:#B8508C"><img src="assets/shots/tunnel-3.webp" srcset="assets/shots/sm/tunnel-3.webp 300w, assets/shots/tunnel-3.webp 520w" sizes="(max-width: 900px) 58vw, 210px" alt="Tunnel screenshot: Send a hug. Tap once. It flies down the tunnel to them." width="520" height="1130" decoding="async" loading="lazy"></span><span class="poster" style="--c:#C9923F"><img src="assets/shots/tunnel-4.webp" srcset="assets/shots/sm/tunnel-4.webp 300w, assets/shots/tunnel-4.webp 520w" sizes="(max-width: 900px) 58vw, 210px" alt="Tunnel screenshot: Widgets for two. Their touches, right on your Home Screen." width="520" height="1130" decoding="async" loading="lazy"></span></div>
+    </article>
+    <article class="room on-night reveal" id="diy-decor" style="--light:#E2783C;--room:#241A15" data-room>
+      <div class="room__glow" aria-hidden="true"></div>
+      <div class="room__label">
+        <img class="app-icon" src="assets/icons/decor.webp" alt="" width="60" height="60" decoding="async">
+        <p class="room__kicker">AI room makeover · iPhone &amp; iPad</p>
+        <h3 class="room__name"><a href="/diy-decor">DIY Decor</a></h3>
+        <p class="room__tagline">Redesign any room from a single photo.</p>
+        <p class="body room__blurb">Take one photo of a room and see it redesigned, then shop the whole look.</p>
+        <div class="room__actions">
+          <a class="badge" href="https://apps.apple.com/us/app/id6760288379" target="_blank" rel="noopener" aria-label="Download DIY Decor on the App Store"><img src="assets/badge-appstore.svg" alt="" width="144" height="48" decoding="async" loading="lazy"></a>
+          <a class="link-arrow" href="/diy-decor" aria-label="More about DIY Decor"><span>See the app</span><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/></svg></a>
+        </div>
+      </div>
+      <div class="room__wall strip" data-wall><span class="poster" style="--c:#C98B5E"><img src="assets/shots/decor-1.webp" srcset="assets/shots/sm/decor-1.webp 300w, assets/shots/decor-1.webp 520w" sizes="(max-width: 900px) 58vw, 210px" alt="DIY Decor screenshot: Redesign any room. AI interior design from one photo." width="520" height="1130" decoding="async" loading="lazy"></span><span class="poster" style="--c:#C48A52"><img src="assets/shots/decor-2.webp" srcset="assets/shots/sm/decor-2.webp 300w, assets/shots/decor-2.webp 520w" sizes="(max-width: 900px) 58vw, 210px" alt="DIY Decor screenshot: Ideas from real homes. Try any list on your own room." width="520" height="1130" decoding="async" loading="lazy"></span><span class="poster" style="--c:#D9683F"><img src="assets/shots/decor-3.webp" srcset="assets/shots/sm/decor-3.webp 300w, assets/shots/decor-3.webp 520w" sizes="(max-width: 900px) 58vw, 210px" alt="DIY Decor screenshot: 10 new ideas every evening. Fresh designer picks, every day." width="520" height="1130" decoding="async" loading="lazy"></span><span class="poster" style="--c:#C9884E"><img src="assets/shots/decor-4.webp" srcset="assets/shots/sm/decor-4.webp 300w, assets/shots/decor-4.webp 520w" sizes="(max-width: 900px) 58vw, 210px" alt="DIY Decor screenshot: One room, every look. Change the style, the colour or the season." width="520" height="1130" decoding="async" loading="lazy"></span></div>
+    </article>
+    <article class="room on-night reveal" id="heya" style="--light:#FFC83A;--room:#1B1813" data-room>
+      <div class="room__glow" aria-hidden="true"></div>
+      <div class="room__label">
+        <img class="app-icon" src="assets/icons/heya.webp" alt="" width="60" height="60" decoding="async">
+        <p class="room__kicker">Home decor · iPhone &amp; Android</p>
+        <h3 class="room__name"><a href="/heya">Heya</a></h3>
+        <p class="room__tagline">A daily home decor magazine for your phone.</p>
+        <p class="body room__blurb">Discover furniture, lighting and rugs from brands in Japan, Europe and beyond, then build a room you can afford.</p>
+        <div class="room__actions">
+          <a class="badge" href="https://apps.apple.com/us/app/id6826703674" target="_blank" rel="noopener" aria-label="Download Heya on the App Store"><img src="assets/badge-appstore.svg" alt="" width="144" height="48" decoding="async" loading="lazy"></a><a class="badge badge--play" href="https://play.google.com/store/apps/details?id=com.sanflorence.heya" target="_blank" rel="noopener" aria-label="Get Heya on Google Play"><svg viewBox="0 0 20 22" width="17" height="19" aria-hidden="true" fill="currentColor"><path d="M1.9.5C1.1 0 .2.6.2 1.5v19c0 .9.9 1.5 1.7 1l16.4-9.5c.8-.4.8-1.6 0-2L1.9.5z"/></svg><span><small>Get it on</small>Google Play</span></a>
+          <a class="link-arrow" href="/heya" aria-label="More about Heya"><span>See the app</span><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/></svg></a>
+        </div>
+      </div>
+      <div class="room__wall strip" data-wall><span class="poster" style="--c:#F6C834"><img src="assets/shots/heya-1.webp" srcset="assets/shots/sm/heya-1.webp 300w, assets/shots/heya-1.webp 520w" sizes="(max-width: 900px) 58vw, 210px" alt="Heya screenshot: AI room makeover. See real decor in your room before you buy." width="520" height="1130" decoding="async" loading="lazy"></span><span class="poster" style="--c:#4FCB8C"><img src="assets/shots/heya-2.webp" srcset="assets/shots/sm/heya-2.webp 300w, assets/shots/heya-2.webp 520w" sizes="(max-width: 900px) 58vw, 210px" alt="Heya screenshot: Decorate on any budget. Set $50 to $1,000 and get a list of real pieces." width="520" height="1130" decoding="async" loading="lazy"></span><span class="poster" style="--c:#EBC33D"><img src="assets/shots/heya-3.webp" srcset="assets/shots/sm/heya-3.webp 300w, assets/shots/heya-3.webp 520w" sizes="(max-width: 900px) 58vw, 210px" alt="Heya screenshot: Home decor ideas every day. A themed issue: 8 finds and 2 looks to shop." width="520" height="1130" decoding="async" loading="lazy"></span><span class="poster" style="--c:#5FA8F5"><img src="assets/shots/heya-4.webp" srcset="assets/shots/sm/heya-4.webp 300w, assets/shots/heya-4.webp 520w" sizes="(max-width: 900px) 58vw, 210px" alt="Heya screenshot: AI interior design for your room. It spots each piece and matches your style." width="520" height="1130" decoding="async" loading="lazy"></span></div>
+    </article>
+    <article class="room on-night reveal" id="muslim-mindscape" style="--light:#35C6A2;--room:#0B1116" data-room>
+      <div class="room__glow" aria-hidden="true"></div>
+      <div class="room__label">
+        <img class="app-icon" src="assets/icons/mindscape.webp" alt="" width="60" height="60" decoding="async">
+        <p class="room__kicker">Dhikr &amp; prayer · iPhone, iPad &amp; Android</p>
+        <h3 class="room__name"><a href="/muslim-mindscape">Muslim Mindscape</a></h3>
+        <p class="room__tagline">Dhikr, prayer times and qibla, in calm animated themes.</p>
+        <p class="body room__blurb">One-tap dhikr, a digital tasbih, prayer times, full adhan and qibla, in calm animated themes.</p>
+        <div class="room__actions">
+          <a class="badge" href="https://apps.apple.com/us/app/id6848844575" target="_blank" rel="noopener" aria-label="Download Muslim Mindscape on the App Store"><img src="assets/badge-appstore.svg" alt="" width="144" height="48" decoding="async" loading="lazy"></a><a class="badge badge--play" href="https://play.google.com/store/apps/details?id=com.sanflorence.mmapp" target="_blank" rel="noopener" aria-label="Get Muslim Mindscape on Google Play"><svg viewBox="0 0 20 22" width="17" height="19" aria-hidden="true" fill="currentColor"><path d="M1.9.5C1.1 0 .2.6.2 1.5v19c0 .9.9 1.5 1.7 1l16.4-9.5c.8-.4.8-1.6 0-2L1.9.5z"/></svg><span><small>Get it on</small>Google Play</span></a>
+          <a class="link-arrow" href="/muslim-mindscape" aria-label="More about Muslim Mindscape"><span>See the app</span><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/></svg></a>
+        </div>
+      </div>
+      <div class="room__wall strip" data-wall><span class="poster" style="--c:#2F9DB3"><img src="assets/shots/mindscape-1.webp" srcset="assets/shots/sm/mindscape-1.webp 300w, assets/shots/mindscape-1.webp 520w" sizes="(max-width: 900px) 58vw, 210px" alt="Muslim Mindscape screenshot: One-tap dhikr. Keep count with a single tap." width="520" height="1130" decoding="async" loading="lazy"></span><span class="poster" style="--c:#3F8FA8"><img src="assets/shots/mindscape-2.webp" srcset="assets/shots/sm/mindscape-2.webp 300w, assets/shots/mindscape-2.webp 520w" sizes="(max-width: 900px) 58vw, 210px" alt="Muslim Mindscape screenshot: Digital tasbih. A tasbih that is always with you." width="520" height="1130" decoding="async" loading="lazy"></span><span class="poster" style="--c:#D0607F"><img src="assets/shots/mindscape-3.webp" srcset="assets/shots/sm/mindscape-3.webp 300w, assets/shots/mindscape-3.webp 520w" sizes="(max-width: 900px) 58vw, 210px" alt="Muslim Mindscape screenshot: Animated themes. Calm scenes to recite with." width="520" height="1130" decoding="async" loading="lazy"></span><span class="poster" style="--c:#D9C491"><img src="assets/shots/mindscape-4.webp" srcset="assets/shots/sm/mindscape-4.webp 300w, assets/shots/mindscape-4.webp 520w" sizes="(max-width: 900px) 58vw, 210px" alt="Muslim Mindscape screenshot: Prayer times. The day&#x27;s prayer times, with full adhan." width="520" height="1130" decoding="async" loading="lazy"></span></div>
+    </article>
+    <article class="room on-night reveal" id="fuzzmotor" style="--light:#3F7DFF;--room:#0B1020" data-room>
+      <div class="room__glow" aria-hidden="true"></div>
+      <div class="room__label">
+        <img class="app-icon" src="assets/icons/fuzzmotor.webp" alt="" width="60" height="60" decoding="async">
+        <p class="room__kicker">Car games · Android</p>
+        <h3 class="room__name"><a href="/fuzzmotor">Fuzzmotor Club</a></h3>
+        <p class="room__tagline">Seven small car games. Six of them for two players on one phone.</p>
+        <p class="body room__blurb">One solo drive and six quick games for two: race, drift, drag and more. No accounts, no ads, and it works offline.</p>
+        <div class="room__actions">
+          <a class="badge badge--play" href="https://play.google.com/store/apps/details?id=com.fuzzmotor.club" target="_blank" rel="noopener" aria-label="Get Fuzzmotor Club on Google Play"><svg viewBox="0 0 20 22" width="17" height="19" aria-hidden="true" fill="currentColor"><path d="M1.9.5C1.1 0 .2.6.2 1.5v19c0 .9.9 1.5 1.7 1l16.4-9.5c.8-.4.8-1.6 0-2L1.9.5z"/></svg><span><small>Get it on</small>Google Play</span></a>
+          <a class="link-arrow" href="/fuzzmotor" aria-label="More about Fuzzmotor Club"><span>See the app</span><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/></svg></a>
+        </div>
+      </div>
+      <div class="room__wall strip" data-wall><span class="poster" style="--c:#E0463A"><img src="assets/shots/fuzzmotor-1.webp" srcset="assets/shots/sm/fuzzmotor-1.webp 300w, assets/shots/fuzzmotor-1.webp 520w" sizes="(max-width: 900px) 58vw, 210px" alt="Fuzzmotor Club screenshot: Race. Drift. Repeat.. Two players race and drift on one phone." width="520" height="1130" decoding="async" loading="lazy"></span><span class="poster" style="--c:#3A62E0"><img src="assets/shots/fuzzmotor-2.webp" srcset="assets/shots/sm/fuzzmotor-2.webp 300w, assets/shots/fuzzmotor-2.webp 520w" sizes="(max-width: 900px) 58vw, 210px" alt="Fuzzmotor Club screenshot: One phone. Two egos.. Sit at opposite ends and settle it." width="520" height="1130" decoding="async" loading="lazy"></span><span class="poster" style="--c:#2F9A62"><img src="assets/shots/fuzzmotor-3.webp" srcset="assets/shots/sm/fuzzmotor-3.webp 300w, assets/shots/fuzzmotor-3.webp 520w" sizes="(max-width: 900px) 58vw, 210px" alt="Fuzzmotor Club screenshot: Six ways to win.. Six two-player games, each a different contest." width="520" height="1130" decoding="async" loading="lazy"></span><span class="poster" style="--c:#3558D6"><img src="assets/shots/fuzzmotor-4.webp" srcset="assets/shots/sm/fuzzmotor-4.webp 300w, assets/shots/fuzzmotor-4.webp 520w" sizes="(max-width: 900px) 58vw, 210px" alt="Fuzzmotor Club screenshot: Pick a lane.. Seven games in one garage: one solo, six for two." width="520" height="1130" decoding="async" loading="lazy"></span></div>
+    </article>
+  </div>
+  <div class="wrap">
+    <aside class="soon card reveal" id="coming-soon" aria-labelledby="soon-title">
+      <span class="pill">Coming soon</span>
+      <h3 class="h3 soon__name" id="soon-title">I Wanna Be</h3>
+      <p class="body soon__text">Our next app is in the works. Join the waitlist to hear the moment it lands.</p>
+      <a class="btn btn--ghost" href="/waitlist">Join the waitlist</a>
+    </aside>
+  </div>
+</section>
+<section class="studio section" id="company" aria-labelledby="studio-title">
+  <div class="wrap studio__grid">
+    <p class="kicker studio__kicker">The company</p>
+    <div class="studio__main">
+      <h2 class="studio__statement statement" id="studio-title" data-statement><span class="sw" style="--i:0">SanFlorence</span> <span class="sw" style="--i:1">Digital</span> <span class="sw" style="--i:2">is</span> <span class="sw" style="--i:3">a</span> <span class="sw" style="--i:4">software</span> <span class="sw" style="--i:5">company</span> <span class="sw" style="--i:6">from</span> <span class="sw" style="--i:7">the</span> <span class="sw" style="--i:8">San</span> <span class="sw" style="--i:9">Francisco</span> <span class="sw" style="--i:10">Bay</span> <span class="sw" style="--i:11">Area.</span> <span class="statement__soft"><span class="sw" style="--i:12">We</span> <span class="sw" style="--i:13">make</span> <span class="sw" style="--i:14">products</span> <span class="sw" style="--i:15">for</span> <span class="sw" style="--i:16">the</span> <span class="sw" style="--i:17">things</span> <span class="sw" style="--i:18">people</span> <span class="sw" style="--i:19">do</span> <span class="sw" style="--i:20">every</span> <span class="sw" style="--i:21">day,</span> <span class="sw" style="--i:22">and</span> <span class="sw" style="--i:23">for</span> <span class="sw" style="--i:24">the</span> <span class="sw" style="--i:25">hours</span> <span class="sw" style="--i:26">they</span> <span class="sw" style="--i:27">keep</span> <span class="sw" style="--i:28">for</span> <span class="sw" style="--i:29">themselves.</span></span></h2>
+      <ul class="studio__points">
+        <li class="reveal"><h3 class="h4">Made in-house</h3><p class="body">Every product is designed, engineered and refined by one team, from the first sketch to the latest release.</p></li>
+        <li class="reveal" style="--d:80ms"><h3 class="h4">On more screens, soon</h3><p class="body">Today on iPhone, iPad and Android, with more platforms on the way.</p></li>
+        <li class="reveal" style="--d:160ms"><h3 class="h4">Always within reach</h3><p class="body">Write to <a class="link" href="mailto:hello@sanflorence.com">hello@sanflorence.com</a>. Every message is read.</p></li>
+      </ul>
+      <div class="studio__actions reveal">
+        <a class="btn btn--ink" href="/contact">Say hello</a>
+        <a class="link-arrow" href="/faq"><span>Read the FAQ</span><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/></svg></a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="footer" id="contact">
+  <div class="wrap">
+    <div class="footer__top">
+      <div class="footer__lead">
+        <h2 class="footer__title">Questions, ideas, or just a hello?</h2>
+        <a class="footer__mail" href="mailto:hello@sanflorence.com">hello@sanflorence.com</a>
+        <a class="btn btn--light" href="/contact">Contact us</a>
+      </div>
+      <nav class="footer__col" aria-label="Apps">
+        <h3 class="footer__head">Apps</h3>
+        <ul class="footer__list"><li><a href="/tunnel">Tunnel</a></li><li><a href="/diy-decor">DIY Decor</a></li><li><a href="/heya">Heya</a></li><li><a href="/muslim-mindscape">Muslim Mindscape</a></li><li><a href="/fuzzmotor">Fuzzmotor Club</a></li></ul>
+      </nav>
+      <nav class="footer__col" aria-label="Company">
+        <h3 class="footer__head">Company</h3>
+        <ul class="footer__list">
+          <li><a href="#company">About</a></li>
+          <li><a href="/faq">FAQ</a></li>
+          <li><a href="/contact">Contact</a></li>
+          <li><a href="/waitlist">Waitlist</a></li>
+        </ul>
+      </nav>
+      <nav class="footer__col" aria-label="Legal">
+        <h3 class="footer__head">Legal</h3>
+        <ul class="footer__list">
+          <li><a href="/privacy">Privacy Policy</a></li>
+          <li><a href="/terms">Terms of Use</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="footer__bar">
+      <a class="logo" href="#top" aria-label="SanFlorence home"><span class="logo__mark"><img src="assets/sf-logo.svg" alt="" width="18" height="18"></span><span class="logo__word">SanFlorence</span></a>
+      <p class="footer__legal">© 2026 SanFlorence Digital LLC · California, USA</p>
+    </div>
+  </div>
+  <div class="footer__scene" aria-hidden="true">
+    <p class="footer__wordmark">SanFlorence</p>
+    <picture>
+      <source media="(max-width: 700px)" srcset="assets/footer/bridge-m.webp" width="900" height="734">
+      <img class="footer__bridge" src="assets/footer/bridge.webp" srcset="assets/footer/bridge-1440.webp 1440w, assets/footer/bridge.webp 2400w" sizes="100vw" width="2400" height="882" alt="" fetchpriority="low" decoding="async">
+    </picture>
+    <svg class="footer__life" viewBox="0 0 2400 882" preserveAspectRatio="xMidYMin slice" focusable="false">
+      <defs>
+        <radialGradient id="ft-beacon"><stop offset="0" stop-color="#FF6A55"/><stop offset=".3" stop-color="#FF3B30" stop-opacity=".6"/><stop offset="1" stop-color="#FF3B30" stop-opacity="0"/></radialGradient>
+        <radialGradient id="ft-head"><stop offset="0" stop-color="#FFF6E0"/><stop offset=".4" stop-color="#FFE2AE" stop-opacity=".7"/><stop offset="1" stop-color="#FFD890" stop-opacity="0"/></radialGradient>
+        <radialGradient id="ft-tail"><stop offset="0" stop-color="#FF8A70"/><stop offset=".4" stop-color="#FF4B38" stop-opacity=".7"/><stop offset="1" stop-color="#FF3B30" stop-opacity="0"/></radialGradient>
+      </defs>
+      <circle class="footer__beacon" cx="439" cy="162" r="16" fill="url(#ft-beacon)"/>
+      <circle class="footer__beacon" cx="2003.5" cy="211" r="14" fill="url(#ft-beacon)"/>
+      <circle class="footer__car" r="6" fill="url(#ft-head)" style="--t:31s;--d:-4s"/><circle class="footer__car" r="6" fill="url(#ft-head)" style="--t:38s;--d:-19s"/><circle class="footer__car" r="6" fill="url(#ft-head)" style="--t:27s;--d:-22s"/><circle class="footer__car" r="6" fill="url(#ft-head)" style="--t:35s;--d:-30s"/><circle class="footer__car footer__car--back" r="6" fill="url(#ft-tail)" style="--t:33s;--d:-9s"/><circle class="footer__car footer__car--back" r="6" fill="url(#ft-tail)" style="--t:29s;--d:-25s"/><circle class="footer__car footer__car--back" r="6" fill="url(#ft-tail)" style="--t:41s;--d:-15s"/>
+    </svg>
+    <span class="footer__mist footer__mist--far"></span>
+    <span class="footer__mist"></span>
+  </div>
+</footer>
+<script src="js/site.js" defer></script>
+<script src="js/hero.js" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>
