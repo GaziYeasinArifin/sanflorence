@@ -13,6 +13,8 @@ Plain static files, served by GitHub Pages from `main` at the repository root. T
 | `index.html` | Home page |
 | `tunnel.html`, `diy-decor.html`, `heya.html`, `muslim-mindscape.html`, `fuzzmotor.html` | App pages |
 | `faq.html`, `contact.html`, `waitlist.html`, `privacy.html`, `terms.html` | Support and legal pages |
+| `giveaway.html`, `give/` | Giveaway landing page, signup client and cover art |
+| `motion.js` | Scroll-linked SF mark with a reduced-motion fallback |
 | `404.html` | Shown for any address that does not exist |
 | `site.css`, `js/` | One style sheet and three small scripts |
 | `assets/` | Font, icons and pictures |
@@ -42,3 +44,12 @@ Push to `main`. GitHub Pages serves the root of the branch at sanflorence.com (t
 ## License
 
 All rights reserved © 2026 SanFlorence Digital LLC.
+
+
+## Giveaway integration
+
+The Episode 30 link is `/?giveaway=ep30&utm_source=youtube&utm_medium=comment&utm_campaign=ep30`. The popup opens after three seconds. The normal home page has no automatic signup prompt.
+
+The Google Apps Script web app records a signup before returning the playbook and Cut Lab. Retrying an unconfirmed signup uses the same request ID. Download and lab clicks are recorded separately. The site does not check email ownership. Keep the Apps Script project, subscriber records and gated resources out of this public repository. A new media release requires updating both integrity hashes in `give/give.js` alongside its matching web app version.
+
+When regenerating the main site from the external Python build, preserve the Giveaway links, templates, scripts, privacy disclosure and sitemap entry. Test both signup paths against a staging endpoint before publishing changes.
