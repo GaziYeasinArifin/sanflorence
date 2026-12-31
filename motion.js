@@ -1,10 +1,6 @@
 (()=>{
 'use strict'
-const gallery=document.querySelector('[data-motion-studio]')
-const qs=new URLSearchParams(location.search)
-if(!gallery&&qs.has('logo')&&qs.get('logo')!=='original')return
-const types=['orbit','lift','echo']
-const variant=types.includes(qs.get('motion'))?qs.get('motion'):'lift'
+// Glossy Wave • SanFlorence header and footer
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const source=["M475.56,112.12h-39.37c-45.43,0-83.73,33.85-89.32,78.93l-4.84,39.07-66.5,536.69c-1.86,15.03-14.63,26.31-29.77,26.31h-65.99c-15.14,0-27.91,11.28-29.77,26.31l-9.69,78.21c-.89,7.16,4.7,13.48,11.91,13.48h144.8c45.43,0,83.73-33.85,89.32-78.93l4.84-39.07,66.5-536.69c1.86-15.03,14.63-26.31,29.77-26.31h66.15c15.14,0,27.91-11.28,29.77-26.31l9.69-78.21c.89-7.16-4.7-13.48-11.91-13.48h-105.6Z","M828.7,453.12h-143.76c-45.43,0-83.73,33.85-89.32,78.93l-29.09,234.76c-1.86,15.03-14.63,26.31-29.77,26.31h-57.99c-15.14,0-27.91,11.28-29.77,26.31l-9.69,78.21c-.89,7.16,4.7,13.48,11.91,13.48h136.8c45.43,0,83.73-33.85,89.32-78.93l4.84-39.07,24.25-195.69c1.86-15.03,14.63-26.31,29.77-26.31h64.95c15.14,0,27.91-11.28,29.77-26.31l9.69-78.21c.89-7.16-4.7-13.48-11.91-13.48Z","M872.16,112.12h-144.97c-45.43,0-83.73,33.85-89.32,78.93l-4.84,39.07-18.65,150.52c-.89,7.16,4.7,13.48,11.91,13.48h78.81c15.14,0,27.91-11.28,29.77-26.31l13.8-111.38c1.86-15.03,14.63-26.31,29.77-26.31h66.15c15.14,0,27.91-11.28,29.77-26.31l9.69-78.21c.89-7.16-4.7-13.48-11.91-13.48Z"]
 const scale=206/((1+Math.sqrt(5))*.5)/799
@@ -46,8 +42,8 @@ function distanceField(data,out,index){
 const shader=`#version 300 es
 precision highp float;
 uniform sampler2D letterMap;
-uniform float size, yaw, pitch, roll, expand, height, wave, grain, glint, magnify;
-uniform int mode;
+uniform float size, yaw, pitch, roll;
+uniform vec3 dx,dy,lifts;
 out vec4 color;
 mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 vec3 objectSpace(vec3 p){
@@ -62,53 +58,54 @@ vec3 cameraSpace(vec3 p){
  p.xy=turn(-roll)*p.xy;
  return p;
 }
-vec3 paths(vec2 q){
- return (textureLod(letterMap,q/256.+.5,0.).rgb-.5)*63.75;
+// The three SF paths sit flush with the glass at rest.
+const float thick=6.4;
+const float radius=103.;
+const vec2 pivot[3]=vec2[3](vec2(-23.,0.),vec2(19.,27.),vec2(35.,-42.));
+float edgeField(vec2 p){
+ vec2 v=abs(p)/radius;
+ return (pow(pow(v.x,3.86)+pow(v.y,3.86),1./3.86)-1.)*radius;
 }
-float glyph(vec2 q){
- vec3 g=paths(q);return min(g.x,min(g.y,g.z));
+float rounded(float a,float b,float r){
+ vec2 v=vec2(a,b)+r;
+ return min(max(v.x,v.y),0.)+length(max(v,vec2(0)))-r;
 }
-float profile(vec2 p){
- vec2 q=abs(p)/103.;
- return (pow(pow(q.x,3.86)+pow(q.y,3.86),1./3.86)-1.)*103.;
+float body(vec3 p){
+ return rounded(edgeField(p.xy),abs(p.z)-thick,3.2);
 }
-float solid(float a,float b,float r){
- vec2 d=vec2(a,b)+r;
- return min(max(d.x,d.y),0.)+length(max(d,0.))-r;
-}
-float tile(vec3 p,float z,float thick,float r){
- return solid(profile(p.xy),abs(p.z-z)-thick,r);
-}
-vec3 leaf(vec3 p,float layer){
- p.xy-=layer*expand*vec2(8.,-9.);
- p.xy=turn(layer*expand*.124)*p.xy;
- p.z+=layer*(14.+10.*expand);
+vec2 centre(int i){return pivot[i]+vec2(dx[i],dy[i]);}
+vec3 alignStroke(vec3 p,int i){
+ p.xy-=centre(i);
+ p.z-=thick+lifts[i];
+ p.xy+=pivot[i];
  return p;
 }
-float raised(float d,float z,float h){
- float halfDepth=(h+2.)*.5;
- return solid(d,abs(z-(11.+halfDepth))-halfDepth,min(1.5,halfDepth));
+float pathAt(vec2 q,int i){
+ return (textureLod(letterMap,q/256.+.5,0.)[i]-.5)*63.75;
 }
-vec2 surface(vec3 p){
- if(mode==2){
-  p.z-=14.;
-  float d=tile(p,0.,7.1,4.1);
-  vec2 best=vec2(d,0.);
-  float b=tile(leaf(p,1.),0.,7.1,4.);
-  if(b<best.x)best=vec2(b,1.);
-  b=tile(leaf(p,2.),0.,7.1,4.);
-  if(b<best.x)best=vec2(b,2.);
-  return best;
+float stroke(vec3 p,int i){
+ vec3 q=alignStroke(p,i);
+ float depth=lifts[i]+1.;
+ return rounded(pathAt(q.xy,i),abs(q.z+depth*.5)-depth*.5,min(.92,depth*.48));
+}
+vec2 scene(vec3 p){
+ float d=body(p);
+ float id=-1.;
+ if(p.z>thick-1.2||d>1.5){
+  for(int i=0;i<3;i++){
+   if(lifts[i]<.07)continue;
+   float dist=stroke(p,i);
+   if(dist<d){d=dist;id=float(i);}
+  }
  }
- float base=tile(p,0.,13.,6.);
- if(mode==1&&height>.1){
-  vec3 d=paths(p.xy);
-  float g=raised(d.x,p.z,height*(1.+.42*wave));
-  g=min(g,raised(d.y,p.z,height*(1.-.42*wave)));
-  g=min(g,raised(d.z,p.z,height));
-  if(g<base)return vec2(g,3.);
- }
- return vec2(base,0.);
+ return vec2(d,id);
+}
+float part(vec3 p,int i){if(i<0)return body(p);return stroke(p,i);}
+vec3 surfaceNormal(vec3 p,int i){
+ vec2 e=vec2(.53,0.);
+ return normalize(vec3(part(p+e.xyy,i)-part(p-e.xyy,i),
+                       part(p+e.yxy,i)-part(p-e.yxy,i),
+                       part(p+e.yyx,i)-part(p-e.yyx,i)));
 }
 float hash(vec2 p){
  vec3 b=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
@@ -121,57 +118,97 @@ float stipple(vec2 p){
  vec2 f=fract(cell);f=f*f*(3.-2.*f);vec2 a=floor(cell);
  return mix(mix(hash(a),hash(a+vec2(1.,0.)),f.x),mix(hash(a+vec2(0.,1.)),hash(a+1.),f.x),f.y)-.5;
 }
-float band(float d,float w){float f=d/w;return exp(-f*f);}
+// A lightly diffusing ruby slab with a rounded perimeter. The two light sources
+// stay in camera space. Only the glass normal and the point of incidence move.
+float gaussian(float d,float scale){
+ float x=d/scale;return exp(-x*x);
+}
+vec4 polished(vec3 p,vec3 local,vec3 view,float noise){
+ vec2 q=p.xy/radius;
+ vec3 w=cameraSpace(p)/radius;
+ float m=max(0.,-edgeField(p.xy));
+ float side=1.-smoothstep(.09,.995,local.z);
+ vec3 normal=normalize(local+vec3(q*.024,0.)*max(local.z,0.));
+ vec3 n=cameraSpace(normal);
+ // Trace transmission through both surfaces. Absorption increases with the
+ // path length through the glass, especially when viewed obliquely.
+ vec3 dir=refract(view,normal,1./1.51);
+ float len=clamp((p.z+thick)/max(.04,-dir.z),.0,42.);
+ vec2 back=(p.xy+dir.xy*len)/radius;
+ float density=clamp(.52+.33*back.y+.15*back.x+.10*dot(back,back),0.,1.);
+ vec3 transmit=exp(-vec3(.009,.41,.29)*len*.52);
+ vec3 tint=transmit*mix(vec3(1.04,1.08,.89),vec3(.72,.21,.48),density);
+ tint+=vec3(.16,.008,.011)*exp(-dot(back-vec2(.38,-.22),back-vec2(.38,-.22))*1.73);
+ tint=mix(tint,vec3(.54,.01,.057)+vec3(.23,.008,.025)*smoothstep(-1.,1.,-w.y),side);
+ float fresnel=.041+.959*pow(1.-clamp(abs(n.z),0.,1.),5.);
+ vec3 r=reflect(vec3(0.,0.,-1.),n);
+ // The upper softbox feathers out well before the central lettering.
+ float edge=1.-smoothstep(1.,31.,m);
+ float key=gaussian(w.x+.49-.20*r.x,.52)*gaussian(w.y+.91-.15*r.y,.37);
+ float fill=gaussian(w.x-.78+.13*r.x,.37)*gaussian(w.y-.49,.56);
+ float rim=gaussian(m-1.55,.92)*smoothstep(.14,.69,local.z);
+ float inner=gaussian(m-3.65,1.85);
+ float spec=pow(max(dot(r,normalize(vec3(-.49,-.75,.48))),0.),5.);
+ float bounce=gaussian(m-5.,3.5)*(.27+.73*fill);
+ tint+=vec3(.22,.025,.018)*bounce;
+ float glossy=rim*(.11+.78*key+.40*fill+.22*spec);
+ glossy+=inner*(.24*key+.035*fill)+fresnel*edge*(.075+.31*key);
+ glossy+=.23*key*gaussian(m-10.,10.)*smoothstep(.54,.98,local.z);
+ tint=mix(tint,vec3(1.,.988,.969),min(glossy,.70)+.24*(1.-exp(-max(0.,glossy-.70)*3.8)));
+ tint+=noise*.012;
+ float opacity=clamp(.864+.068*density+.065*side-.092*exp(-m*.136),.72,.985);
+ return vec4(tint,opacity);
+}
+
 void main(){
- vec2 uv=vec2(gl_FragCoord.x,size-gl_FragCoord.y)/size-.5;
- vec3 p=objectSpace(vec3(uv*256./magnify,179.));
- vec3 ray=objectSpace(vec3(0,0,-1.));
- float travel=0.;vec2 hit=vec2(0.);
- for(int i=0;i<74;i++){
-  hit=surface(p);
-  if(hit.x<.085||travel>365.)break;
-  float stepSize=hit.x*.84;
-  p+=ray*stepSize;travel+=stepSize;
+ vec2 xy=(vec2(gl_FragCoord.x,size-gl_FragCoord.y)/size-.5)*256.;
+ vec3 view=objectSpace(vec3(0,0,-1.));
+ vec3 p=objectSpace(vec3(xy,128.));
+ vec2 hit=vec2(0.);
+ float travel=0.;
+ for(int j=0;j<70;j++){
+  hit=scene(p);
+  if(hit.x<.046||travel>258.)break;
+  float advance=hit.x*.91;
+  p+=advance*view;
+  travel+=advance;
  }
- if(travel>365.||hit.x>.16){color=vec4(0);return;}
- float e=hit.y>2.5?.72:1.3;
- vec3 x=vec3(e,0,0),y=x.yxz,z=x.yzx;
- vec3 local=normalize(vec3(surface(p+x).x-surface(p-x).x,surface(p+y).x-surface(p-y).x,surface(p+z).x-surface(p-z).x));
+ if(hit.x>.12||travel>258.){color=vec4(0.);return;}
+ int partId=int(hit.y);
+ vec3 local=surfaceNormal(p,partId);
  vec3 n=cameraSpace(local);
- vec3 q=mode==2?leaf(p,hit.y):p;
- float dust=grain*stipple(q.xy+q.z*vec2(.803,.62));
- float rim=pow(1.-abs(n.z),3.);
- float diffuse=dot(n,normalize(vec3(-.46,-.69,.65)));
- float edge=1.-smoothstep(.06,.96,local.z);
- vec2 a=q.xy/103.;
- float sweep=band(dot(a,vec2(.78,-.45))-glint,.33);
- float halo=band(dot(a,vec2(.63,.76))+.86,.77);
- vec3 specDir=normalize(vec3(-.40,-.68,.71));
- float spec=pow(max(dot(n,specDir),0.),10.);
- // A restrained, constant-red face with a wine edge and broad softbox.
- float shade=clamp(.53-.25*a.y-.08*a.x+.19*(diffuse-.60)+.09*halo,0.,1.);
- vec3 enamel=mix(vec3(.648,.038,.116), vec3(.968,.181,.181),shade);
- enamel+=vec3(.051,.054,.036)*sweep+vec3(.046,.024,.019)*halo;
- if(hit.y<2.5)enamel*=1.-.115*hit.y;
- vec3 side=mix(vec3(.34,.012,.062),vec3(.91,.11,.115),smoothstep(-.7,.88,diffuse));
- enamel=mix(enamel,side,edge);
- enamel+=vec3(1.,.78,.67)*(spec*.32+.075*rim+.036*pow(max(local.z,0.),5.)*sweep);
- enamel+=dust*.073;
- if(mode==1&&height>0.&&hit.y<.5&&p.z>12.45){
-  vec2 shadowP=p.xy-height*vec2(.27,.49);
-  float soft=1.+height*.42;
-  float shadow=1.-smoothstep(-soft*.55,soft,glyph(shadowP));
-  float contact=1.-smoothstep(0.,height*.22+1.,glyph(p.xy));
-  enamel*=1.-smoothstep(0.,6.,height)*(.27*shadow+.135*contact);
+ float noise=stipple(p.xy+.32*p.z);
+ if(partId>=0){
+  float face=smoothstep(.35,.97,local.z);
+  vec3 neutral=vec3(.843,.789,.795)+.072*dot(n,normalize(vec3(-.43,-.73,.78)));
+  vec3 porcelain=mix(neutral,vec3(.999,.998,.997),face);
+  color=vec4(porcelain+noise*.008,1.);
+  return;
  }
- if(mode==2&&hit.y>.5)enamel*=.82+.065*expand;
- float aa=clamp(140./size,.24,1.55);
- float mark=0.;
- if(hit.y>2.5)mark=1.;
- else if(hit.y<.5 && (mode!=1||height<1.8) && p.z>12.4)mark=1.-smoothstep(-aa,aa,glyph(p.xy));
- vec3 ivory=vec3(.998,.995,.994)-.023*(1.-diffuse)+dust*.019;
- if(hit.y>2.5)ivory=mix(ivory,vec3(.78,.665,.667)+.15*diffuse,edge);
- color=vec4(mix(enamel,ivory,mark),1.);
+ vec4 glass=polished(p,local,view,noise);
+ vec3 tint=glass.rgb;
+ float opacity=glass.a;
+ float aa=clamp(155./size,.24,1.28);
+ float coverage=0.,shadow=0.;
+ if(p.z>thick-.9){
+  for(int i=0;i<3;i++){
+   float h=lifts[i];
+   vec2 at=p.xy-centre(i);
+   if(h<=.42){
+    float dist=pathAt(at+pivot[i],i);
+    coverage=max(coverage,1.-smoothstep(-aa,aa,dist));
+   }
+   if(h>0.){
+    vec2 projected=at-vec2(.16,.44)*h;
+    float d=pathAt(projected+pivot[i],i);
+    float soft=1.5+.44*h;
+    shadow=max(shadow,smoothstep(0.,4.,h)*(1.-smoothstep(-soft,soft,d))*(.28-.003*h));
+   }
+  }
+ }
+ tint*=1.-shadow;
+ vec3 mixed=mix(tint*opacity,vec3(1.),coverage);
+ color=vec4(mixed,mix(opacity,1.,coverage));
 }`
 function webgl(){
  const buffer=document.createElement('canvas')
@@ -191,129 +228,131 @@ function webgl(){
  for(const flag of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,flag,gl.LINEAR)
  for(const flag of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,flag,gl.CLAMP_TO_EDGE)
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB8,N,N,0,gl.RGB,gl.UNSIGNED_BYTE,glyphTexture())
- const uniforms=Object.fromEntries('size yaw pitch roll expand height wave grain glint magnify mode'.split(' ').map(k=>[k,gl.getUniformLocation(program,k)]))
- return (size,mode,state)=>{
+ const uniforms=Object.fromEntries('size yaw pitch roll dx dy lifts'.split(' ').map(k=>[k,gl.getUniformLocation(program,k)]))
+ return (size,state)=>{
   if(gl.isContextLost())throw Error('WebGL context unavailable')
   if(buffer.width!==size)buffer.width=buffer.height=size
   gl.viewport(0,0,size,size)
   gl.uniform1f(uniforms.size,size)
-  gl.uniform1i(uniforms.mode,mode)
-  for(const [k,v] of Object.entries(state))gl.uniform1f(uniforms[k],v)
+  for(const [k,v] of Object.entries(state))Array.isArray(v)?gl.uniform3fv(uniforms[k],v):gl.uniform1f(uniforms[k],v)
   gl.drawArrays(gl.TRIANGLES,0,3)
   return buffer
  }
 }
 // A vector fallback for browsers without WebGL2.
 function vector(){
- const tile=new Path2D('M0 -103C42 -103 69 -103 86 -86S103 -42 103 0S103 69 86 86S42 103 0 103S-69 103 -86 86S-103 42 -103 0S-103 -69 -86 -86S-42 -103 0 -103Z')
  const sf=source.map(d=>new Path2D(d))
  const buffer=document.createElement('canvas'),c=buffer.getContext('2d')
- const grit=document.createElement('canvas');grit.width=grit.height=96
- const g=grit.getContext('2d'),noise=g.createImageData(96,96)
- for(let i=0;i<noise.data.length;i+=4)noise.data[i+3]=Math.random()*32
- g.putImageData(noise,0,0)
- return (size,m,s)=>{
+ const anchors=[[-23,0],[19,27],[35,-42]]
+ return (size,s)=>{
   if(buffer.width!==size)buffer.width=buffer.height=size
   c.resetTransform();c.clearRect(0,0,size,size)
-  c.translate(size/2,size/2);c.scale(size*s.magnify/256,size*s.magnify/256)
-  c.rotate(-s.roll)
-  const z=t=>c.translate(t*Math.sin(s.yaw),t*Math.sin(s.pitch)*Math.cos(s.yaw))
-  for(let i=m===2?2:0;i>=0;i--){
-   c.save();z(m===2?14-i*(14+10*s.expand):0)
-   c.scale(Math.cos(s.yaw),Math.cos(s.pitch));c.translate(i*8*s.expand,-i*9*s.expand);c.rotate(-i*.124*s.expand)
-   const red=c.createLinearGradient(-43,-100,56,98)
-   red.addColorStop(0,'#ff4034');red.addColorStop(1,'#b31323')
-   c.fillStyle=i?'#921320':red;c.fill(tile)
-   if(s.grain){c.fillStyle=c.createPattern(grit,'repeat');c.fill(tile)}
-   c.restore()
-  }
-  for(let i=0;i<sf.length;i++){
-   c.save();z(12+s.height*(1+([.42,-.42,0][i])*s.wave))
-   c.scale(Math.cos(s.yaw),Math.cos(s.pitch));c.transform(...brand)
-   c.shadowBlur=s.height*size/480;c.shadowColor='#650b21a8';c.shadowOffsetY=s.height*size/500
+  c.translate(size/2,size/2);c.scale(size/256,size/256)
+  c.rotate(-s.roll);c.scale(Math.cos(s.yaw),Math.cos(s.pitch))
+  const red=c.createLinearGradient(-13,-103,17,103)
+  red.addColorStop(0,'#ff2024cf');red.addColorStop(1,'#c1091ada')
+  c.beginPath();c.roundRect(-103,-103,206,206,58);c.fillStyle=red;c.fill()
+  c.save();c.clip()
+  const lit=c.createRadialGradient(-55,-89,2,-55,-89,46)
+  lit.addColorStop(0,'#fff6ed54');lit.addColorStop(1,'#ffffff00')
+  c.fillStyle=lit;c.fill()
+  const rim=c.createLinearGradient(-63,-103,80,58)
+  rim.addColorStop(0,'#fffdf1db');rim.addColorStop(.48,'#ffffff0c');rim.addColorStop(1,'#ffd7d451')
+  c.strokeStyle=rim;c.lineWidth=4;c.stroke();c.restore()
+  for(let i=0;i<3;i++){
+   const h=s.lifts[i],[x,y]=anchors[i]
+   c.save();c.translate(x+s.dx[i]+h*Math.sin(s.yaw),y+s.dy[i]+h*Math.sin(s.pitch))
+   c.translate(-x,-y);c.transform(...brand)
+   if(h>0){c.shadowBlur=h*size/360;c.shadowColor='#66031050';c.shadowOffsetY=h*size/540}
    c.fillStyle='white';c.fill(sf[i]);c.restore()
   }
   return buffer
  }
 }
-const marks=[...document.querySelectorAll(gallery?'[data-motion]':'.logo__mark')]
+const marks=[...document.querySelectorAll('.logo__mark')]
 if(!marks.length)return
 const panels=marks.map(mark=>{
  const canvas=document.createElement('canvas')
  canvas.setAttribute('aria-hidden','true')
  canvas.style.cssText='width:100%;height:100%;display:block;pointer-events:none'
- if(!gallery)mark.style.cssText='background:none;width:40px;height:40px;margin:-5px;overflow:visible;border-radius:0;display:grid;place-items:center'
+ mark.style.cssText='background:none;width:40px;height:40px;margin:-5px;overflow:visible;border-radius:0;display:grid;place-items:center'
  mark.replaceChildren(canvas)
  return canvas.getContext('2d')
 })
 let render
 try{render=webgl()}catch(error){console.warn(error)}
 if(!render)render=vector()
-const grainControl=document.querySelector('#grain')
-function pose(t,mode){
- const a=2*Math.PI*t,b=(1-Math.cos(a))/2,k=Math.sin(a)
- const s={yaw:0,pitch:0,roll:0,expand:0,height:0,wave:0,grain:grainControl&&!grainControl.checked?0:1.1,glint:3.4*t-1.7,magnify:1}
- if(mode===0)Object.assign(s,{yaw:.65*k,pitch:-.41*b+.135*Math.sin(2*a),roll:.165*k})
- if(mode===1)Object.assign(s,{height:22*b,wave:k,pitch:-.42*b,yaw:.49*b,roll:-.115*b+.035*k})
- if(mode===2)Object.assign(s,{expand:b,yaw:-.49*b,pitch:.44*b,roll:-.11*b,magnify:1-.14*b})
- return s
+// Each pose starts and finishes with the exact SF paths seated flush with the glass.
+const pulse=(t,c,w)=>Math.abs(t-c)<w?Math.cos((t-c)*Math.PI/(2*w))**2:0
+const seq=(t,centres,w)=>centres.map(c=>pulse(t,c,w))
+function pose(t){
+ const b=Math.sin(Math.PI*t)**2
+ const h=seq(t,[.315,.685,.5],.307)
+ return {
+  yaw:.41*b,pitch:-.335*b,roll:-.098*b,
+  lifts:h.map(v=>19*v),
+  dx:h.map(v=>1.14*v),
+  // Keep clear space between the two F strokes when the lower stroke peaks.
+  dy:[-9*h[0],-4.5*h[1],-10.6*h[2]-5.5*h[1]]
+ }
+}
+// The blur follows the projected front face, leaving the logo and surrounding page crisp.
+const frost=marks.map(m=>{
+ const sheet=document.createElement('span')
+ sheet.setAttribute('aria-hidden','true')
+ const blur='1.5px'
+ const clip='polygon('+Array.from({length:56},(_,i)=>{
+  const a=i*Math.PI/28
+  const xy=n=>(50+39.74*Math.sign(n)*Math.abs(n)**(2/3.86)).toFixed(3)+'%'
+  return xy(Math.cos(a))+' '+xy(Math.sin(a))
+ }).join(',')+')'
+ sheet.style.cssText='display:block;position:absolute;inset:0;pointer-events:none;clip-path:'+clip+';backdrop-filter:blur('+blur+');-webkit-backdrop-filter:blur('+blur+')'
+ m.style.position='relative';m.firstChild.style.position='relative'
+ m.prepend(sheet)
+ return sheet
+})
+function frostPose(s){
+ const [x,y,z]=[s.yaw,s.pitch,s.roll]
+ const [cx,cy,cz]=[Math.cos(x),Math.cos(y),Math.cos(z)]
+ const [sx,sy,sz]=[Math.sin(x),Math.sin(y),Math.sin(z)]
+ const tx=(cz*sx+sz*sy*cx)*2.5,ty=(-sz*sx+cz*sy*cx)*2.5
+ return 'translate('+tx+'%,'+ty+'%) matrix('+[(cz*cx-sz*sy*sx),(-sz*cx-cz*sy*sx),sz*cy,cz*cy,0,0].join(',')+')'
 }
 let px,display
 function resize(){
- const w=marks[0].clientWidth
+ const w=Math.max(...marks.map(m=>m.getBoundingClientRect().width))
+
  display=Math.round(w*Math.min(3,devicePixelRatio||1))
- px=gallery?Math.min(560,Math.round(w*2)):Math.max(160,display*2)
+ px=Math.max(160,display*2)
 }
 resize()
 function draw(t){
- t-=Math.floor(t)
+ const s=pose(t-Math.floor(t))
+ const transform=frostPose(s)
  let frame
+ try{frame=render(px,s)}catch{render=vector();frame=render(px,s)}
  panels.forEach((c,i)=>{
   if(c.canvas.width!==display){
    c.canvas.width=c.canvas.height=display
    c.imageSmoothingQuality='high'
   }
-  if(gallery||i===0){
-   const mode=types.indexOf(gallery?marks[i].dataset.motion:variant)
-   const s=pose(t,mode)
-   try{frame=render(px,mode,s)}catch{render=vector();frame=render(px,mode,s)}
-  }
-  c.clearRect(0,0,display,display);c.drawImage(frame,0,0,display,display)
+  frost[i].style.transform=transform
+  c.clearRect(0,0,display,display)
+  c.drawImage(frame,0,0,display,display)
  })
 }
-if(gallery){
- const play=document.querySelector('#play'),range=document.querySelector('#progress')
- let t=reduced.matches?0:.12,playing=false,prev,id
- function paint(){draw(t);range.value=Math.round(t*1000);range.setAttribute('aria-valuetext',Math.round(t*100)+'%')}
- function step(now){
-  t=(t+Math.min(90,now-prev)/5200)%1;prev=now;paint()
-  if(playing)id=requestAnimationFrame(step)
- }
- function run(on){
-  cancelAnimationFrame(id);playing=on;play.textContent=on?'Pause':'Play'
-  if(on){prev=performance.now();id=requestAnimationFrame(step)}
- }
- play.onclick=()=>run(!playing)
- range.oninput=()=>{run(false);t=Number(range.value)/1000;paint()}
- grainControl.onchange=paint
- addEventListener('resize',()=>{resize();paint()})
- reduced.addEventListener('change',()=>{run(false);t=0;paint()})
- document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(id);else run(playing)})
- paint();run(!reduced.matches)
-}else{
- const target=()=>reduced.matches?0:Math.max(0,scrollY)/Math.max(580,Math.min(innerHeight*.94,900))
- let value=target(),id=0,last
- function step(now){
-  const goal=target(),dt=Math.max(1,Math.min(70,now-last));last=now
-  value+=(goal-value)*(1-Math.exp(-dt/76))
-  if(Math.abs(goal-value)<.0008)value=goal
-  draw(value);id=goal===value?0:requestAnimationFrame(step)
- }
- function update(){if(!id&&target()!==value){last=performance.now()-12;id=requestAnimationFrame(step)}}
- addEventListener('scroll',update,{passive:true})
- addEventListener('resize',()=>{resize();draw(value);update()})
- addEventListener('pageshow',update)
- reduced.addEventListener('change',()=>{cancelAnimationFrame(id);id=0;value=target();draw(value)})
- draw(value)
+const target=()=>reduced.matches?0:Math.max(0,scrollY)/Math.max(580,Math.min(innerHeight*1.08,960))
+let value=target(),id=0,last
+function step(now){
+ const goal=target(),dt=Math.max(1,Math.min(70,now-last));last=now
+ value+=(goal-value)*(1-Math.exp(-dt/76))
+ if(Math.abs(goal-value)<.0008)value=goal
+ draw(value);id=goal===value?0:requestAnimationFrame(step)
 }
+function update(){if(!id&&target()!==value){last=performance.now()-12;id=requestAnimationFrame(step)}}
+addEventListener('scroll',update,{passive:true})
+addEventListener('resize',()=>{resize();draw(value);update()})
+addEventListener('pageshow',update)
+reduced.addEventListener('change',()=>{cancelAnimationFrame(id);id=0;value=target();draw(value)})
+draw(value)
 })()
